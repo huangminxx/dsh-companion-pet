@@ -1,0 +1,12 @@
+# 把本插件插入 profile 配置树；DSH 启动时按 bundle 栈叠加
+- insert:
+    - id: companion-pet
+      name: 'dsh-companion-pet'
+      config:
+        enabled: true
+        visible: true
+        size: 160
+        right: 24
+        bottom: 120
+        bubbleScale: 1
+        petId: codex

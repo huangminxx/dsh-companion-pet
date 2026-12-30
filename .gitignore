@@ -1,0 +1,13 @@
+# local design / implementation notes (not part of the published code)
+/docs/
+
+node_modules/
+*.tgz
+coverage/
+.plugin-market-cache/
+.dsh/
+.ssh/
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

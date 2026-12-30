@@ -1,0 +1,39 @@
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { PetDockEntry } from './PetDockEntry.js'
+import { PetSettingsCard } from './PetSettingsCard.js'
+import { petStore } from './pet-store.js'
+import { en, zh } from './locales.js'
+
+export const inject = ['slots', 'locale', 'connection', 'configForms', 'remote', 'sessions', 'uiWorkspace', 'uiSession']
+
+export function apply(ctx: any): void {
+  const NS = 'companion-pet'
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'companion-pet: locale')
+
+  ctx.effect(() => {
+    const container = document.createElement('div')
+    container.dataset.dshPetRoot = ''
+    container.dataset.dshPlugin = 'companion-pet'
+    document.body.appendChild(container)
+    petStore.start()
+    const root = createRoot(container)
+    root.render(createElement(PetDockEntry, {
+      store: petStore,
+      approvalSource: ctx.uiSession?.pendingInteractions,
+    }))
+    return () => {
+      petStore.stop()
+      root.unmount()
+      container.remove()
+    }
+  }, 'companion-pet: dock')
+
+  ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'companion-pet',
+    order: 130,
+    label: () => ctx.locale.bind(NS)('settings.title'),
+    locale: NS,
+  }, PetSettingsCard)), 'companion-pet: settings section')
+}

@@ -1,0 +1,345 @@
+{
+  "schema": "codex-pets/1",
+  "source": {
+    "app": "OpenAI.Codex 26.1218.14179.0 (Windows x64)",
+    "asarEntry": "app/resources/webview.asar -> webview/assets/*.webp",
+    "extractedAt": "2026-12-29",
+    "note": "The first 9 pets are byte-identical copies of the built-in Codex pets (do not recompress, resize or re-encode the WebP files). The 10th pet, dounai, uses the designer V1.4 atlas/metadata from docs/pet10-dounai; its look rows (9-10) are body-locked to the atlas idle cell by scripts/prepare-dounai.mjs."
+  },
+  "sprite": {
+    "spriteVersionNumber": 2,
+    "spriteRowCount": 11,
+    "columns": 8,
+    "cellWidth": 192,
+    "cellHeight": 208,
+    "width": 1536,
+    "height": 2288,
+    "requiredFramesByRow": [
+      6,
+      8,
+      8,
+      4,
+      5,
+      8,
+      6,
+      6,
+      6,
+      8,
+      8
+    ],
+    "rowNames": [
+      "idle",
+      "running-right",
+      "running-left",
+      "waving",
+      "jumping",
+      "failed",
+      "waiting",
+      "running",
+      "review",
+      "look-direction-row-1",
+      "look-direction-row-2"
+    ]
+  },
+  "preview": {
+    "width": 1536,
+    "height": 208,
+    "columns": 8,
+    "rows": 1,
+    "note": "Pixel-identical crop of row 0 (the idle row) of the full sheet: 8 columns, columns 0..6 contain art (idle animation uses 0..5; requiredFramesByRow[0]=6). Column 6 is a pixel-identical duplicate of column 0 and is not used by playback; column 7 is empty. Picker shows it in a 64px box with scale 0.75."
+  },
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frameCount": 6,
+      "durationsMs": [
+        280,
+        110,
+        110,
+        140,
+        140,
+        320
+      ]
+    },
+    "running-right": {
+      "row": 1,
+      "frameCount": 8,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ]
+    },
+    "running-left": {
+      "row": 2,
+      "frameCount": 8,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ]
+    },
+    "waving": {
+      "row": 3,
+      "frameCount": 4,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        280
+      ]
+    },
+    "jumping": {
+      "row": 4,
+      "frameCount": 5,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        280
+      ]
+    },
+    "failed": {
+      "row": 5,
+      "frameCount": 8,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        240
+      ]
+    },
+    "waiting": {
+      "row": 6,
+      "frameCount": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        260
+      ]
+    },
+    "running": {
+      "row": 7,
+      "frameCount": 6,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ]
+    },
+    "review": {
+      "row": 8,
+      "frameCount": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        280
+      ]
+    }
+  },
+  "idleSlow": {
+    "multiplier": 6,
+    "durationsMs": [
+      1680,
+      660,
+      660,
+      840,
+      840,
+      1920
+    ],
+    "note": "Codex b(): 'idle' state plays idleSlow looped; every other state plays its animation 3 times, then continues with idleSlow looped."
+  },
+  "playback": {
+    "paused": "frames=[anim[0]], loopStartIndex=null",
+    "stateIdle": "frames=idleSlow, loopStartIndex=0",
+    "loopFlagTrue": "frames=[anim], loopStartIndex=0",
+    "default": "frames=[anim, anim, anim, ...idleSlow], loopStartIndex=3*len(anim)"
+  },
+  "look": {
+    "enabled": true,
+    "rows": [
+      9,
+      10
+    ],
+    "columnsPerRow": 8,
+    "directionCount": 16,
+    "stepDegrees": 22.5,
+    "zeroDegrees": "up",
+    "activeStates": [
+      "idle",
+      "running",
+      "waving"
+    ],
+    "formula": "dx=x-(left+width/2); dy=y-(top+height/2); if hypot(dx,dy)<=1 -> null; a=(atan2(dx,-dy)*180/pi+360)%360; dir=round(a/22.5)%16; row=9+floor(dir/8); col=dir%8; frameDurationMs=0"
+  },
+  "statusToState": {
+    "first-awake": "waving",
+    "isLoading": "running",
+    "warning": "waiting",
+    "danger": "failed",
+    "success": "review",
+    "info": "idle",
+    "none": "idle"
+  },
+  "hoverState": "jumping",
+  "pets": [
+    {
+      "id": "codex",
+      "displayName": "Codex",
+      "description": "The original Codex companion.",
+      "assetRef": "codex",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/codex-spritesheet-v6.91d39be3b9.webp",
+      "spritesheetBytes": 1650416,
+      "spritesheetSha256": "bcbfcc762ee9305d16a7564b45e5957159df7bbf3758f4acfc029a59fbe22ab9",
+      "preview": "previews/codex-spritesheet-v6.5880a09496.webp",
+      "previewBytes": 136832,
+      "previewSha256": "466fbebcbf98660bbda6e82e1c50b896b5b339cdbadcc4873d049817b81da8e8"
+    },
+    {
+      "id": "dewey",
+      "displayName": "Dewey",
+      "description": "A calm companion for focused workspace days",
+      "assetRef": "dewey",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/dewey-spritesheet-v5.d2cb68dd15.webp",
+      "spritesheetBytes": 1408284,
+      "spritesheetSha256": "431e2568a59d2d8dbe279508510b3c1418e008e86b941d0332a34164df1a67b1",
+      "preview": "previews/dewey-spritesheet-v5.6ff28af5c9.webp",
+      "previewBytes": 119422,
+      "previewSha256": "36cf95de95b4b81a2871f10a71465eabf449007d003f46de6ab2414336c94d98"
+    },
+    {
+      "id": "fireball",
+      "displayName": "Fireball",
+      "description": "Hot path energy for fast iteration.",
+      "assetRef": "fireball",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/fireball-spritesheet-v5.c73ff9bc1f.webp",
+      "spritesheetBytes": 1542854,
+      "spritesheetSha256": "50afd11bf10b56ee9e9f856fc0596c0d34f4ae487aefaba9df4af920bf244877",
+      "preview": "previews/fireball-spritesheet-v5.4a66db7800.webp",
+      "previewBytes": 114322,
+      "previewSha256": "a8dc95a0d93c30a3531c8a35244096d8ec456efb1f540f83c1b91f8245c8faf9"
+    },
+    {
+      "id": "hoots",
+      "displayName": "Hoots",
+      "description": "A sharp-eyed owl for polished work in a blink.",
+      "assetRef": "hoots",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/hoots-spritesheet-v8.8626efc137.webp",
+      "spritesheetBytes": 2091942,
+      "spritesheetSha256": "6bf86eea89fea27b99abec493d1479b9cfee9f4a5660d5ecbe585e188fa0121a",
+      "preview": "previews/hoots-spritesheet-v8.9770bf02e2.webp",
+      "previewBytes": 194892,
+      "previewSha256": "28edb97d937fe963cb2c6648f4e07637d833e9c06fa2519397d81a9f1994885c"
+    },
+    {
+      "id": "rocky",
+      "displayName": "Rocky",
+      "description": "A steady rock when the diff gets large.",
+      "assetRef": "rocky",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/rocky-spritesheet-v5.45f3490fe4.webp",
+      "spritesheetBytes": 1453032,
+      "spritesheetSha256": "3cc6c3bbe7f6fd480c760546273788b6883a14505273773d2ef73f3dc29487c8",
+      "preview": "previews/rocky-spritesheet-v5.7b5143e639.webp",
+      "previewBytes": 122334,
+      "previewSha256": "6a94f04eb802182c471c88fe202654d9c323cc43e8e8f4a618a05f9f85a721d9"
+    },
+    {
+      "id": "seedy",
+      "displayName": "Seedy",
+      "description": "Small green shoots for new ideas.",
+      "assetRef": "seedy",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/seedy-spritesheet-v10.416b218140.webp",
+      "spritesheetBytes": 1385558,
+      "spritesheetSha256": "ef2c392b94eca3388b023a013ff0384bb1ea373a39e1eb657999633341ecc3f3",
+      "preview": "previews/seedy-spritesheet-v10.4a8b1b7fb1.webp",
+      "previewBytes": 111014,
+      "previewSha256": "9445a3541e3289fb6f2f1a45bff94f7e9bc6283b28dce572fb454f5ba1f6147c"
+    },
+    {
+      "id": "stacky",
+      "displayName": "Stacky",
+      "description": "A balanced stack for deep work.",
+      "assetRef": "stacky",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/stacky-spritesheet-v6.04c610be72.webp",
+      "spritesheetBytes": 1453062,
+      "spritesheetSha256": "58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a",
+      "preview": "previews/stacky-spritesheet-v6.67f6d29eef.webp",
+      "previewBytes": 123782,
+      "previewSha256": "bd2c4c286a89cef41d53cff69c7f1e776ec6c2e0d641fa49c2d9849101f67b28"
+    },
+    {
+      "id": "bsod",
+      "displayName": "BSOD",
+      "description": "A tiny blue-screen gremlin.",
+      "assetRef": "bsod",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/bsod-spritesheet-v5.6810cf2a22.webp",
+      "spritesheetBytes": 1419844,
+      "spritesheetSha256": "2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8",
+      "preview": "previews/bsod-spritesheet-v5.19b749cde9.webp",
+      "previewBytes": 115202,
+      "previewSha256": "4e7de9149a62c68e3ece5f2dbfa851165db34f000fbc8d3dc5797e37d26fb1fb"
+    },
+    {
+      "id": "null-signal",
+      "displayName": "Null Signal",
+      "description": "Quiet signal from the void.",
+      "assetRef": "null-signal",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/null-signal-spritesheet-v7.3639c7a2de.webp",
+      "spritesheetBytes": 1042730,
+      "spritesheetSha256": "bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c",
+      "preview": "previews/null-signal-spritesheet-v7.2f18d7123c.webp",
+      "previewBytes": 82078,
+      "previewSha256": "6b93fe4fabaab886246c7c09469f9bba0783974e964f6cd546b47bcc72404471"
+    },
+    {
+      "id": "dounai",
+      "displayName": "Dounai",
+      "description": "A fluffy cream cloud with a plumelike tail.",
+      "assetRef": "dounai",
+      "spriteVersionNumber": 2,
+      "spritesheet": "spritesheets/dounai-spritesheet-v1.4.png",
+      "spritesheetBytes": 1397479,
+      "spritesheetSha256": "a4f53046dd894a91c056ab572b6370ddbb65cfa8bd015486402fa1c1e49b3c00",
+      "preview": "previews/dounai-spritesheet-preview-v1.4.png",
+      "previewBytes": 119525,
+      "previewSha256": "88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e",
+      "source": "docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell by scripts/prepare-dounai.mjs",
+      "metadata": "dounai-spritesheet-v1.4.json",
+      "lookMode": "head-turn",
+      "lookModeNote": "V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns."
+    }
+  ]
+}
