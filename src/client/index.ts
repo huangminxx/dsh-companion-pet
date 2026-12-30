@@ -18,17 +18,18 @@ export function apply(ctx: any): void {
     document.body.appendChild(container)
     petStore.start()
     const root = createRoot(container)
-    const openSession = (sessionId: string): void => {
-      try {
-        const byId = ctx.sessions?.list?.getSnapshot?.()?.byId
-        if (byId && byId[sessionId] === undefined) return
-        ctx.uiWorkspace?.openSession?.(sessionId)
-      } catch { /* session may no longer be openable */ }
-    }
+    // Multi-session "+N" badge temporarily disabled: its open-session handler is kept commented for now.
+    // const openSession = (sessionId: string): void => {
+    //   try {
+    //     const byId = ctx.sessions?.list?.getSnapshot?.()?.byId
+    //     if (byId && byId[sessionId] === undefined) return
+    //     ctx.uiWorkspace?.openSession?.(sessionId)
+    //   } catch { /* session may no longer be openable */ }
+    // }
     root.render(createElement(PetDockEntry, {
       store: petStore,
       approvalSource: ctx.uiSession?.pendingInteractions,
-      openSession,
+      // openSession,
     }))
     return () => {
       petStore.stop()
