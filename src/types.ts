@@ -107,6 +107,8 @@ export interface PetAffinityView {
 export interface PetStateView {
   animation: PetAnimation
   phase: ActivityPhase
+  /** Session whose state/bubble is currently shown (undefined when none). */
+  sessionId?: string
   bubble?: string
   /** Live model reasoning text for the currently shown session (thinking phase). */
   thinking?: string

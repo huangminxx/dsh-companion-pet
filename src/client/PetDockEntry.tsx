@@ -8,6 +8,8 @@ import { STYLES } from './styles.js'
 export interface PetDockEntryProps {
   store?: PetStore
   approvalSource?: ApprovalSource
+  /** Open another DSH session when the "+N" badge is clicked. */
+  openSession?: (sessionId: string) => void
 }
 
 export interface ApprovalInteractionLike {
@@ -46,7 +48,7 @@ function ThinkingBubble({ text, title }: { text: string; title?: string }): Reac
   )
 }
 
-export function PetDockEntry({ store = petStore, approvalSource = EMPTY_APPROVAL_SOURCE }: PetDockEntryProps): ReactElement | null {
+export function PetDockEntry({ store = petStore, approvalSource = EMPTY_APPROVAL_SOURCE, openSession }: PetDockEntryProps): ReactElement | null {
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const subscribeApprovals = useCallback((listener: () => void) => approvalSource.subscribe(listener), [approvalSource])
   const getApprovals = useCallback(() => approvalSource.getSnapshot(), [approvalSource])
@@ -142,6 +144,7 @@ export function PetDockEntry({ store = petStore, approvalSource = EMPTY_APPROVAL
   }
 
   const bubbleText = snap.feedback?.text || state.bubble
+  const otherSessions = (state.sessions ?? []).filter((session) => session.sessionId !== state.sessionId)
   const bubbleFontSize = Math.max(10, Math.min(24, 12 * (display.size / 160) * display.bubbleScale))
   const thinkingText = (state.thinking ?? '').trim()
   let approval: ApprovalInteractionLike | undefined
@@ -168,8 +171,18 @@ export function PetDockEntry({ store = petStore, approvalSource = EMPTY_APPROVAL
         {thinkingText
           ? <ThinkingBubble text={thinkingText} title={state.sessionTitle} />
           : (bubbleText ? <div className="cp-bubble" style={{ fontSize: bubbleFontSize }}>{bubbleText}</div> : null)}
-        {state.sessions && state.sessions.length > 1 ? (
-          <div className="cp-bubble">+{state.sessions.length - 1}</div>
+        {otherSessions.length > 0 ? (
+          <button
+            type="button"
+            className="cp-bubble cp-session-more"
+            title={otherSessions.map((session) => session.sessionTitle || session.sessionId).join('\n')}
+            onClick={() => {
+              const target = otherSessions[0]
+              if (target) openSession?.(target.sessionId)
+            }}
+          >
+            +{otherSessions.length}
+          </button>
         ) : null}
         <div
           className="cp-hit"

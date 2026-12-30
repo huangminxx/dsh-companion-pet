@@ -126,9 +126,13 @@ export class PetService {
     const sessions: PetSessionBubble[] = []
     for (const [id, a] of this.sessionActivity) {
       const s = a.machine.render()
-      if (s.phase === 'idle' && !s.sessionActive) continue
       const showThinking = !!a.thinking
         && (s.phase === 'thinking' || (a.thinkingAt !== undefined && now - a.thinkingAt < THINKING_LINGER_MS))
+      // Only sessions that are actually live right now count: a non-idle
+      // animation, a visible bubble, or lingering thinking. Settled done/failed
+      // and idle sessions (which keep sessionActive=true until disposed) must
+      // not leave a permanent "+N" badge.
+      if (s.animation === 'idle' && s.bubble === undefined && !showThinking) continue
       sessions.push({
         sessionId: id,
         animation: s.animation,
@@ -145,6 +149,7 @@ export class PetService {
     const view: PetStateView = {
       animation: snap.animation,
       phase: snap.phase,
+      ...(chosenId ? { sessionId: chosenId } : {}),
       ...(snap.bubble === undefined ? {} : { bubble: snap.bubble.slice(0, MAX_BUBBLE_TEXT) }),
       ...(showChosenThinking ? { thinking: chosenActivity.thinking.slice(-MAX_THINKING_CHARS) } : {}),
       ...(chosenId && this.sessionTitles.get(chosenId) ? { sessionTitle: this.sessionTitles.get(chosenId) } : {}),
@@ -234,6 +239,7 @@ export class PetService {
 
   onAssistantStream(payload: any): void {
     if (!this.enabled) return
+    if (payload?.agent?.session?.header?.origin === 'subagent') return
     const sessionId = payload?.agent?.session?.id ?? payload?.agent?.sessionId ?? payload?.agent?.id
     if (typeof sessionId !== 'string') return
     const frame = payload?.frame

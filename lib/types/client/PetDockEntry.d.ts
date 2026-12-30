@@ -3,6 +3,8 @@ import { type PetStore } from './pet-store.js';
 export interface PetDockEntryProps {
     store?: PetStore;
     approvalSource?: ApprovalSource;
+    /** Open another DSH session when the "+N" badge is clicked. */
+    openSession?: (sessionId: string) => void;
 }
 export interface ApprovalInteractionLike {
     kind?: string;
@@ -15,5 +17,5 @@ export interface ApprovalSource {
     subscribe: (listener: () => void) => () => void;
     getSnapshot: () => ReadonlyMap<string, ApprovalInteractionLike>;
 }
-export declare function PetDockEntry({ store, approvalSource }: PetDockEntryProps): ReactElement | null;
+export declare function PetDockEntry({ store, approvalSource, openSession }: PetDockEntryProps): ReactElement | null;
 //# sourceMappingURL=PetDockEntry.d.ts.map

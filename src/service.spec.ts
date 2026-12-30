@@ -78,6 +78,22 @@ describe('PetService', () => {
     expect(s.state(`s${19}`).phase).toBe('thinking')
   })
 
+  it('lists only live sessions, exposes the shown sessionId and ignores subagent streams', () => {
+    let now = 1000
+    const s = makeService(() => now)
+    s.onSessionEvent({ id: 's1' }, { type: 'turn/start' })
+    s.onSessionEvent({ id: 's2' }, { type: 'turn/start' })
+    expect(s.state('s1').sessionId).toBe('s1')
+    expect(s.state('s1').sessions?.map((x) => x.sessionId).sort()).toEqual(['s1', 's2'])
+    // A subagent's reasoning stream must not create a tracked session.
+    s.onAssistantStream({ agent: { session: { id: 'sub', header: { origin: 'subagent' } } }, frame: { type: 'chunk', chunk: { type: 'reasoning-delta', text: 'sub' } } })
+    expect(s.state('s1').sessions?.map((x) => x.sessionId).sort()).toEqual(['s1', 's2'])
+    // Once the other session finishes and its celebration settles, it is no longer live.
+    s.onSessionEvent({ id: 's2' }, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    now += 3000
+    expect(s.state('s1').sessions?.map((x) => x.sessionId)).toEqual(['s1'])
+  })
+
   it('disabled service does not apply activity', () => {
     const home = mkdtempSync(path.join(os.tmpdir(), 'cp-service-'))
     const s = new PetService({ registry: new PetRegistry({ scanExternal: false }), ledger: new PetLedger(home), config: { enabled: false } })

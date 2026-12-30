@@ -98,4 +98,32 @@ describe('PetDockEntry state effects', () => {
     fireEvent.click(buttons[1]!)
     expect(answers).toEqual(['allowed-once', 'rejected'])
   })
+
+  it('shows +N only for other live sessions and opens one on click', async () => {
+    const other = { sessionId: 's2', animation: 'running' as const, bubble: '', phase: 'thinking' as const, sessionTitle: '另一个会话' }
+    const self = { sessionId: 's1', animation: 'running' as const, bubble: '', phase: 'thinking' as const }
+    const withBoth = { ...viewFor('thinking', '思考中'), sessionId: 's1', sessions: [self, other] }
+    const store = await storeFor(withBoth)
+    const opened: string[] = []
+    const { container } = render(<PetDockEntry store={store} openSession={(id) => opened.push(id)} />)
+    const badge = container.querySelector('.cp-session-more')
+    expect(badge?.textContent).toBe('+1')
+    expect(badge?.getAttribute('title')).toBe('另一个会话')
+    fireEvent.click(badge!)
+    expect(opened).toEqual(['s2'])
+    cleanup()
+
+    // The shown session may be absent from sessions[] (e.g. idle); the other live one still counts.
+    const otherOnly = { ...viewFor('thinking', '思考中'), sessionId: 's1', sessions: [other] }
+    const otherStore = await storeFor(otherOnly)
+    const otherRender = render(<PetDockEntry store={otherStore} />)
+    expect(otherRender.container.querySelector('.cp-session-more')?.textContent).toBe('+1')
+    cleanup()
+
+    // Only the shown session: no badge.
+    const selfOnly = { ...viewFor('thinking', '思考中'), sessionId: 's1', sessions: [self] }
+    const selfStore = await storeFor(selfOnly)
+    const selfRender = render(<PetDockEntry store={selfStore} />)
+    expect(selfRender.container.querySelector('.cp-session-more')).toBeNull()
+  })
 })
