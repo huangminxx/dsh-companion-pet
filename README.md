@@ -6,6 +6,10 @@
 
 DeepSeek Harness（DSH）桌宠插件：在 DSH Web 窗口里悬浮一只伙伴宠物，随会话活动切换动画并显示气泡。
 
+## 产品定位
+
+与常见的宠物插件不同：其它宠物类插件通常以界面组件的形式**嵌在 DeepSeek Harness 内部**（slot、卡片或面板，受界面布局约束）；本插件的智能伙伴则以独立的顶层悬浮层**悬浮于 DSH 应用层之上**——不占用界面布局，可自由拖动、调整大小、隐藏/召唤，并随会话活动实时切换动作与气泡。
+
 ## 包含内容
 
 - Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。

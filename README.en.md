@@ -6,6 +6,10 @@ Inspired by the Codex companion.
 
 A DeepSeek Harness (DSH) desktop-pet plugin: a floating companion inside the DSH Web window that reacts to session activity with sprite animations and bubbles.
 
+## Positioning
+
+Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI components (slots, cards or panels, constrained by the interface layout) — the companion here is an independent top-level floating layer **above the DSH application layer**: it does not occupy layout, can be dragged, resized, hidden and summoned freely, and reacts to session activity in real time with animations and bubbles.
+
 ## What is in this package
 
 - Host half (`lib/index.js`): `PetService`, session-event projection, the `/api/companion-pet/*` HTTP API, and static assets under `/companion-pet-assets/*`.
