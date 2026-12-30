@@ -37,6 +37,7 @@
 - 第 0–8 行为 9 个状态动画（与设计师 V1.2 相同，无相邻重复帧）；
 - 第 9–10 行为 16 方向头部转向 look 帧（`lookMode: "head-turn"`，`dir 0 = 正上`，顺时针每 22.5° 一档）：身体保持不动，只有头部转向鼠标；
 - idle 眨眼帧（第 1、2 帧）的闭眼时长按产品要求减半：每帧 330ms（原 660ms），通过 `codex-pets.json` 里豆奶的 `idleSlowDurationsMs` 覆盖；
+- 等待行（第 6 行）原画里同时画了背后竖起的大尾巴和身前盘起的尾巴（两个尾巴）；已由 `scripts/prepare-dounai.mjs` 去掉背后竖起的尾巴，只保留身前盘起的尾巴（共移除约 3.5 万像素，6 帧一致）；
 - 未随头部转动改变的像素已由 `scripts/prepare-dounai.mjs` 对齐到图集 idle 单元格，确保鼠标转动时身体与 idle 逐像素一致。
 
 ## 文件与 SHA-256
@@ -56,7 +57,7 @@
 | Stacky | `stacky-spritesheet-v6.04c610be72.webp` | 1453062 | `58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a` |
 | BSOD | `bsod-spritesheet-v5.6810cf2a22.webp` | 1419844 | `2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8` |
 | Null Signal | `null-signal-spritesheet-v7.3639c7a2de.webp` | 1042730 | `bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c` |
-| Dounai | `dounai-spritesheet-v1.4.png` | 1397479 | `a4f53046dd894a91c056ab572b6370ddbb65cfa8bd015486402fa1c1e49b3c00` |
+| Dounai | `dounai-spritesheet-v1.4.png` | 1363377 | `680ab0a2b56cc6c7d8192d92024979f9edd972c39b6de43f157af4b971ec1a23` |
 
 ### 预览条 `previews/`
 

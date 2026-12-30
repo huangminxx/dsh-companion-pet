@@ -32,6 +32,66 @@ function hash(buf) {
   return createHash('sha256').update(buf).digest('hex')
 }
 
+/**
+ * The designer's waiting row (row 6) shows two tails: the big upright tail
+ * (behind the body) plus a curled tail in front. The state description is
+ * "sitting, half-closed eyes, tail curled at the side", so the upright tail is
+ * a leftover from the standing pose. Remove the upright tail pixels row by row:
+ *  - rows <= 77: the upright tail is separate from the head; drop its rightmost
+ *    run (and any tiny stray pixels at the right edge);
+ *  - rows >= 78: the tail touches the body; drop everything right of the body
+ *    outline (the leftmost dark run at x >= 110).
+ * Body, head, whiskers and the front curled tail are left untouched.
+ */
+function cleanWaitingTails(buf, width) {
+  let erased = 0
+  const row = 6
+  for (let col = 0; col < 6; col += 1) {
+    const base = row * CH * width + col * CW
+    const px = (x, y, k) => buf[(base + y * width + x) * 4 + k]
+    const opaque = (x, y) => px(x, y, 3) > 16
+    const lum = (x, y) => px(x, y, 0) + px(x, y, 1) + px(x, y, 2)
+    for (let y = 28; y <= 149; y += 1) {
+      const runs = []
+      let startRun = -1
+      for (let x = 0; x < CW; x += 1) {
+        if (opaque(x, y)) {
+          if (startRun < 0) startRun = x
+        } else if (startRun >= 0) {
+          runs.push([startRun, x - 1])
+          startRun = -1
+        }
+      }
+      if (startRun >= 0) runs.push([startRun, CW - 1])
+      if (runs.length === 0) continue
+      let from = -1
+      let to = runs[runs.length - 1][1]
+      if (y <= 77) {
+        const tailRun = [...runs].reverse().find((r) => r[1] - r[0] + 1 >= 4) ?? runs[runs.length - 1]
+        from = tailRun[0]
+      } else {
+        let bodyOutlineEnd = -1
+        for (let x = 110; x < CW; x += 1) {
+          if (!opaque(x, y) || lum(x, y) > 330) continue
+          let r = x
+          while (r + 1 < CW && opaque(r + 1, y) && lum(r + 1, y) <= 330) r += 1
+          bodyOutlineEnd = r
+          break
+        }
+        if (bodyOutlineEnd < 0) continue
+        from = bodyOutlineEnd + 1
+      }
+      if (from < 0 || from > to) continue
+      for (let x = from; x <= to; x += 1) {
+        if (!opaque(x, y)) continue
+        for (let k = 0; k < 4; k += 1) buf[(base + y * width + x) * 4 + k] = 0
+        erased += 1
+      }
+    }
+  }
+  return erased
+}
+
 async function main() {
   const atlas = await readRgba(path.join(DOCS, 'dounai-spritesheet-v1.4.png'))
   const framesIdle = await readRgba(path.join(DOCS, 'frames', 'idle', 'idle-00.png'))
@@ -77,8 +137,29 @@ async function main() {
     }
   }
 
-  // Rows 0-8 stay byte-for-byte identical to the designer atlas.
+  // Rows 0-8 are copied from the designer atlas; the waiting row then has its
+  // duplicate upright tail removed (the front curled tail stays).
   for (let i = 0; i < 9 * CH * atlas.width * 4; i += 1) out[i] = atlas.data[i]
+  const waitingTailPixels = cleanWaitingTails(out, atlas.width)
+
+  // Verify: no upright-tail pixels remain in the waiting row (x >= 124, y <= 77)
+  // and the front curled tail is still present.
+  for (let col = 0; col < 6; col += 1) {
+    for (let y = 0; y <= 77; y += 1) {
+      for (let x = 124; x < CW; x += 1) {
+        const index = ((6 * CH + y) * atlas.width + col * CW + x) * 4
+        if (out[index + 3] > 16) throw new Error(`waiting upright tail remains at col ${col}, ${x},${y}`)
+      }
+    }
+    let curl = 0
+    for (let y = 150; y < 200; y += 1) {
+      for (let x = 100; x < 180; x += 1) {
+        const index = ((6 * CH + y) * atlas.width + col * CW + x) * 4
+        if (out[index + 3] > 16) curl += 1
+      }
+    }
+    if (curl < 100) throw new Error(`waiting curled tail missing at col ${col}`)
+  }
 
   const png = await sharp(out, { raw: { width: atlas.width, height: atlas.height, channels: 4 } }).png().toBuffer()
 
@@ -122,7 +203,7 @@ async function main() {
   pet.preview = 'previews/dounai-spritesheet-preview-v1.4.png'
   pet.previewBytes = previewBytes
   pet.previewSha256 = hash(previewPng)
-  pet.source = 'docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell by scripts/prepare-dounai.mjs'
+  pet.source = 'docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell and waiting row upright tail removed by scripts/prepare-dounai.mjs'
   pet.metadata = 'dounai-spritesheet-v1.4.json'
   pet.lookMode = 'head-turn'
   pet.lookModeNote = 'V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.'
@@ -132,6 +213,7 @@ async function main() {
     sheetBytes, sheetSha256: hash(png),
     previewBytes, previewSha256: hash(previewPng),
     designerHeadChangesPerDirAvg: Math.round(changedHead / 16),
+    waitingTailPixelsRemoved: waitingTailPixels,
     bodyPixelsNormalizedTotal: changedBody,
     verifyBodyDiffPixels: verifyBody,
   }, null, 2))

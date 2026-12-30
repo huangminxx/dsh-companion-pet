@@ -37,6 +37,7 @@ Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spriteshe
 - Rows 0–8 are the 9 state animations (same as designer V1.2, no duplicate adjacent frames).
 - Rows 9–10 are the 16-direction head-turn look frames (`lookMode: "head-turn"`, `dir 0 = up`, clockwise in 22.5° steps): the body stays still and only the head turns toward the pointer.
 - The idle blink frames (1 and 2) have their closed-eye duration halved at the product's request: 330ms each instead of 660ms, via Dounai's `idleSlowDurationsMs` override in `codex-pets.json`.
+- The designer's waiting row (row 6) contained two tails: the big upright tail behind the body plus a curled tail in front. `scripts/prepare-dounai.mjs` removes the upright tail pixels and keeps the curled front tail only (≈35k pixels across the six frames);
 - Pixels not changed by the head turn are normalized to the atlas idle cell by `scripts/prepare-dounai.mjs`, so the body stays pixel-identical to the idle frame while the pointer moves.
 
 ## Files and SHA-256
@@ -56,7 +57,7 @@ Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spriteshe
 | Stacky | `stacky-spritesheet-v6.04c610be72.webp` | 1453062 | `58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a` |
 | BSOD | `bsod-spritesheet-v5.6810cf2a22.webp` | 1419844 | `2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8` |
 | Null Signal | `null-signal-spritesheet-v7.3639c7a2de.webp` | 1042730 | `bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c` |
-| Dounai | `dounai-spritesheet-v1.4.png` | 1397479 | `a4f53046dd894a91c056ab572b6370ddbb65cfa8bd015486402fa1c1e49b3c00` |
+| Dounai | `dounai-spritesheet-v1.4.png` | 1363377 | `680ab0a2b56cc6c7d8192d92024979f9edd972c39b6de43f157af4b971ec1a23` |
 
 ### Preview strips `previews/`
 

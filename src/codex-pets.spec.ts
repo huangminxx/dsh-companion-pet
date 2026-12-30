@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { defaultCodexPetsDir, loadCodexPets, verifyCodexPets } from './codex-pets.js'
 import { buildFramePlan, codexBackgroundPosition, pickLookFrame, scaledCellSize } from './client/spritesheet.js'
@@ -118,5 +119,27 @@ describe('codex-pets assets', () => {
     const hoots = defs[3]!
     expect(hoots.waitingBlinkFrames).toBeUndefined()
     expect(buildFramePlan(hoots, 'waiting', false, false).loopStart).toBe(6 * 3)
+  })
+
+  it('waiting frames keep only the curled front tail (duplicate upright tail removed)', async () => {
+    const sheet = path.join(D, 'spritesheets', 'dounai-spritesheet-v1.4.png')
+    const { data, info } = await sharp(sheet).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    const CW = 192, CH = 208, row = 6
+    for (let col = 0; col < 6; col += 1) {
+      let upright = 0
+      for (let y = 0; y <= 77; y += 1) {
+        for (let x = 124; x < CW; x += 1) {
+          if (data[((row * CH + y) * info.width + col * CW + x) * 4 + 3] > 16) upright += 1
+        }
+      }
+      expect(upright).toBe(0)
+      let curl = 0
+      for (let y = 150; y < 200; y += 1) {
+        for (let x = 100; x < 180; x += 1) {
+          if (data[((row * CH + y) * info.width + col * CW + x) * 4 + 3] > 16) curl += 1
+        }
+      }
+      expect(curl).toBeGreaterThan(100)
+    }
   })
 })
