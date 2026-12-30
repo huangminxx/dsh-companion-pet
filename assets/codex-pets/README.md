@@ -1,19 +1,21 @@
 # dsh-companion-pet 内置宠物素材包（Codex 原版 9 只 + 豆奶 Dounai 第 10 只）
 
-来源：本机安装的 Codex 桌面端 `webview.asar` → `webview/assets/*.webp`（`OpenAI.Codex 26.1218.14179.0 x64`）。
-提取日期：2026-12-29。所有 WebP 均为**逐字节复制**，未重新压缩、缩放或转码（VP8L 无损）。
+[English](README.en.md) | 中文
+
+前 9 只的来源：Codex 桌面端 `webview.asar` → `webview/assets/*.webp`（`OpenAI.Codex 26.1218.14179.0 x64`），提取日期 2026-12-29。所有 WebP 均为**逐字节复制**，未重新压缩、缩放或转码（VP8L 无损）。第 10 只豆奶使用设计师提供的 V1.4 图集与元数据。
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `codex-pets.json` | 机器可读清单：9 只宠物的元数据（id / displayName / description）、文件、字节数、SHA-256、图集几何、9 个动画的逐帧时长、`idleSlow`、播放规则、视线跟随、状态映射 |
-| `spritesheets/` | 9 张全量 v2 图集：1536×2288，8 列 × 11 行，单元格 192×208 |
-| `previews/` | 9 张缩略预览条：1536×208，就是全量图集第 0 行（idle 行）的像素级裁剪（8 列；idle 动画只用 0–5 列，第 6 列是第 0 帧的重复备用帧，第 7 列透明） |
+| `codex-pets.json` | 机器可读清单：10 只宠物的元数据（id / displayName / description）、文件、字节数、SHA-256、图集几何、9 个动画的逐帧时长、`idleSlow`、播放规则、视线跟随、状态映射 |
+| `spritesheets/` | 10 张全量 v2 图集：1536×2288，8 列 × 11 行，单元格 192×208（前 9 只 `.webp`，豆奶 `.png`） |
+| `previews/` | 10 张缩略预览条：1536×208，即全量图集第 0 行（idle 行）的像素级裁剪（8 列；idle 动画只用 0–5 列，第 6 列是第 0 帧的重复备用帧，第 7 列透明） |
+| `dounai-spritesheet-v1.4.json` | 豆奶 V1.4 图集的原始清单（几何 / 帧数 / 时长 / `lookMode: "head-turn"`） |
 
-## 9 只宠物（选择器顺序）
+## 10 只宠物（选择器顺序）
 
-| # | id | 名称 | description |
+| # | id | 名称 | description（英文原文） |
 |---|---|---|---|
 | 1 | `codex` | Codex | The original Codex companion. |
 | 2 | `dewey` | Dewey | A calm companion for focused workspace days |
@@ -24,14 +26,17 @@
 | 7 | `stacky` | Stacky | A balanced stack for deep work. |
 | 8 | `bsod` | BSOD | A tiny blue-screen gremlin. |
 | 9 | `null-signal` | Null Signal | Quiet signal from the void. |
-
 | 10 | `dounai` | Dounai | A fluffy cream cloud with a plumelike tail. |
 
 （Codex 选择器第一项是“无”，表示关闭宠物，不是宠物。）
 
 ## 第 10 只：豆奶 Dounai
 
-豆奶是第 10 只内置宠物，设计包在 `docs/pet10-dounai/`。当前使用设计师提供的 **V1.4** 图集与元数据：`dounai-spritesheet-v1.4.png`（1536×2288）、`dounai-spritesheet-preview-v1.4.png` 与 `dounai-spritesheet-v1.4.json`。第 9–10 行 look 帧为头部转向版（`lookMode: "head-turn"`）；其中未被头部转动改变的像素由 `scripts/prepare-dounai.mjs` 对齐到图集 idle 单元格，确保鼠标转动时身体与 idle 完全一致、只有头部变化。
+豆奶使用设计师提供的 **V1.4** 图集与元数据：`dounai-spritesheet-v1.4.png`（1536×2288）、`dounai-spritesheet-preview-v1.4.png` 与 `dounai-spritesheet-v1.4.json`。
+
+- 第 0–8 行为 9 个状态动画（与设计师 V1.2 相同，无相邻重复帧）；
+- 第 9–10 行为 16 方向头部转向 look 帧（`lookMode: "head-turn"`，`dir 0 = 正上`，顺时针每 22.5° 一档）：身体保持不动，只有头部转向鼠标；
+- 未随头部转动改变的像素已由 `scripts/prepare-dounai.mjs` 对齐到图集 idle 单元格，确保鼠标转动时身体与 idle 逐像素一致。
 
 ## 文件与 SHA-256
 
@@ -50,6 +55,7 @@
 | Stacky | `stacky-spritesheet-v6.04c610be72.webp` | 1453062 | `58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a` |
 | BSOD | `bsod-spritesheet-v5.6810cf2a22.webp` | 1419844 | `2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8` |
 | Null Signal | `null-signal-spritesheet-v7.3639c7a2de.webp` | 1042730 | `bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c` |
+| Dounai | `dounai-spritesheet-v1.4.png` | 1397479 | `a4f53046dd894a91c056ab572b6370ddbb65cfa8bd015486402fa1c1e49b3c00` |
 
 ### 预览条 `previews/`
 
@@ -64,25 +70,29 @@
 | Stacky | `stacky-spritesheet-v6.67f6d29eef.webp` | 123782 | `bd2c4c286a89cef41d53cff69c7f1e776ec6c2e0d641fa49c2d9849101f67b28` |
 | BSOD | `bsod-spritesheet-v5.19b749cde9.webp` | 115202 | `4e7de9149a62c68e3ece5f2dbfa851165db34f000fbc8d3dc5797e37d26fb1fb` |
 | Null Signal | `null-signal-spritesheet-v7.2f18d7123c.webp` | 82078 | `6b93fe4fabaab886246c7c09469f9bba0783974e964f6cd546b47bcc72404471` |
+| Dounai | `dounai-spritesheet-preview-v1.4.png` | 119525 | `88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e` |
 
 ## 校验
 
+```sh
+cd assets/codex-pets && sha256sum spritesheets/* previews/* | sort
+```
+
+PowerShell：
+
 ```powershell
-Get-ChildItem -Recurse -Filter *.webp | ForEach-Object { "{0}  {1}" -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+Get-ChildItem -Recurse -Include *.webp,*.png | ForEach-Object { "{0}  {1}" -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
 ```
 
 ## 使用
 
-完整规格见 `docs/dsh-companion-pet-实现文档.md` 第 15 节。要点：
+完整规格以 `codex-pets.json` 为准。要点：
 
-- 整包拷到插件 `assets/codex-pets/`，字节不要改；
+- 整包拷到插件 `assets/codex-pets/`，前 9 只字节不要改；
 - 图集是 v2（`spriteVersionNumber: 2`、11 行），9 个动画的逐帧时长、idleSlow ×6、播 3 遍接 idleSlow、16 方向视线跟随都以 `codex-pets.json` 为准；
-- 9 只全部内置，默认宠物 `codex`，选择器顺序：无、Codex、Dewey、Fireball、Hoots、Rocky、Seedy、Stacky、BSOD、Null Signal。
-
-## 可交互原型
-
-浏览器直接打开 `prototype.html`（本目录）即可体验：9 只宠物切换、9 个动画状态、会话阶段映射、悬停 `jumping`、16 方向视线跟随、尺寸滑杆、暂停 / 减弱动效 / `loop` 开关。静态预览见 `prototype-preview.png`。
+- 10 只全部内置，默认宠物 `codex`，选择器顺序：无、Codex、Dewey、Fireball、Hoots、Rocky、Seedy、Stacky、BSOD、Null Signal、Dounai。
 
 ## 来源与许可
 
-这 9 套素材取自 OpenAI Codex 桌面端自带的 `webview.asar`（`webview/assets/` 下对应文件），版权归 OpenAI。本素材包仅用于本机个人使用 / 学习目的的 1:1 复刻；对外分发插件前请确认授权或替换素材。
+- 前 9 套素材取自 OpenAI Codex 桌面端自带的 `webview.asar`（`webview/assets/` 下对应文件），版权归 OpenAI。本素材包仅用于本机个人使用 / 学习目的的 1:1 复刻；对外分发插件前请确认授权或替换素材。
+- 豆奶 Dounai 为本项目原创角色（设计师 V1.4 交接素材），详见 `SOURCE.md`。

@@ -1,20 +1,16 @@
 # dsh-companion-pet
 
-DSH companion pet plugin — a registry-driven floating pet inside the DSH Web
-window that reacts to session activity with sprite animations and bubbles.
+[English](README.en.md) | 中文
 
-## What is in this package
+DeepSeek Harness（DSH）桌宠插件：在 DSH Web 窗口里悬浮一只伙伴宠物，随会话活动切换动画并显示气泡。
 
-- Host half (`lib/index.js`): `PetService`, session-event projection, HTTP API
-  under `/api/companion-pet/*`, static pet assets under `/companion-pet-assets/*`.
-- Client half (`lib/client.js`): the floating `PetDockEntry`, the `PetSprite`
-  frame player (Codex v2 playback semantics), the settings page section.
-- Built-in pets: the nine original Codex companions (`assets/codex-pets/`,
-  byte-identical copies of the Codex webview assets; see its `README.md`) plus
-  **Dounai** (`dounai`, the 10th built-in pet, using the V1.4 atlas
-  `dounai-spritesheet-v1.4.png` with head-turn look frames enabled).
+## 包含内容
 
-## Development
+- Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。
+- Client 半区（`lib/client.js`）：悬浮宠物 `PetDockEntry`、`PetSprite` 帧播放器（Codex v2 播放语义）、设置页分区。
+- 内置宠物：9 只 Codex 原版宠物（`assets/codex-pets/`，Codex 桌面端图集的逐字节拷贝；见该目录 `README.md`）加上 **豆奶 Dounai**（`dounai`，第 10 只内置宠物，使用 V1.4 图集 `dounai-spritesheet-v1.4.png`，已启用头部视线跟随）。
+
+## 开发
 
 ```sh
 pnpm install
@@ -24,8 +20,7 @@ pnpm clean && pnpm build
 pnpm check:dist
 ```
 
-Install the bundle with DSH's plugin manager (Plugins → Add plugin, or
-`plugin_manager` `install_bundle` with this directory's absolute path).
+用 DSH 的插件管理器安装本 bundle（在插件页选择 **Add plugin**，或使用 `plugin_manager` 的 `install_bundle`，传入本目录的绝对路径）。
 
 ## API
 
@@ -41,32 +36,17 @@ Install the bundle with DSH's plugin manager (Plugins → Add plugin, or
 - `GET /api/companion-pet/diagnostics`
 - `GET /companion-pet-assets/<path>`
 
-## Thinking bubble
+## 思考气泡
 
-While the model is in the `thinking` phase, `state.thinking` carries the live
-`reasoning-delta` text from `agent/assistant-stream`; the dock renders it in a
-scrolling white bubble above the pet (auto-scrolls to the latest line).
+模型处于 `thinking` 阶段时，`state.thinking` 会携带 `agent/assistant-stream` 的实时 `reasoning-delta` 文本；宠物上方渲染一个三行滚动白色气泡（第 1 行为会话标题，下 2 行为思考文本，自动滚到最新一行）。
 
-## Environment notes (DSH 0.3.0-rc.2 web profile)
+## 环境说明（DSH 0.3.0-rc.2 web profile）
 
-This build follows the implementation document but adapts three
-env-specific findings from the live 0.3.0-rc.2 install:
+本插件按实现文档开发，并针对 0.3.0-rc.2 的实际环境做了四处适配：
 
-1. DSH 0.3.0-rc.2 has no `activity/status` SessionEvent. State transitions
-   are projected from the official session events (`turn/start`, `step/start`,
-   `assistant/message`, `tool/call`, `tool/result`, `turn/end`) and the live
-   `agent/assistant-stream`; the legacy `activity/status` input is still
-   accepted defensively if a host ever sends it.
-2. The web deployment runs with `--host 192.168.1.4` and requests come from
-   the LAN address, so a hand-written loopback-only check would 403 the
-   page's own fetches. Routes instead use DSH `webServer` auth and the
-   Connection trusted-host admission (no custom loopback check).
-3. `webUiExtensions` does not exist in 0.3.0-rc.2 here; the settings page is
-   registered on the `settings.section` slot.
-4. This deployment serves the Web GUI under a path prefix
-   (`https://<host>/app/fn-deepseek-harness/`), so client URLs are resolved
-   against `document.baseURI` (`src/client/urls.ts`) rather than as
-   origin-root absolute paths — otherwise the pet spritesheet requests 404.
+1. DSH 0.3.0-rc.2 没有 `activity/status` SessionEvent。状态变化改由官方会话事件（`turn/start`、`step/start`、`assistant/message`、`tool/call`、`tool/result`、`turn/end`）以及实时 `agent/assistant-stream` 投影得到；旧的 `activity/status` 输入仍做防御性兼容。
+2. Web 部署以 `--host 192.168.1.4` 运行，页面请求来自局域网地址，手写 loopback-only 校验会把页面自己的请求 403 掉。路由改用 DSH `webServer` 的 auth 与 Connection trusted-host 准入（不做自定义 loopback 校验）。
+3. 0.3.0-rc.2 这里没有 `webUiExtensions` 服务，设置页注册在 `settings.section` slot 上。
+4. 本部署把 Web GUI 挂在路径前缀下（`https://<host>/app/fn-deepseek-harness/`），因此 client URL 以 `document.baseURI` 为基准解析（`src/client/urls.ts`），而不是从站点根开始的绝对路径——否则宠物图集请求会 404。
 
-The desktop floating-shell part (§14) is not implemented/verifyable on this
-display-less Linux host.
+桌面悬浮壳部分（实现文档 §14）未实现，也无法在本机无显示环境的 Linux 上验证。
