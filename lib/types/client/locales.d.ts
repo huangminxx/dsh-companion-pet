@@ -10,6 +10,20 @@ export declare const zh: {
     'settings.reset': string;
     'settings.damaged': string;
     'bubble.summon': string;
+    'settings.surface': string;
+    'settings.surface.auto': string;
+    'settings.surface.desktop': string;
+    'settings.surface.inline': string;
+    'settings.surface.both': string;
+    'settings.opacity': string;
+    'settings.shell': string;
+    'settings.shell.installing': string;
+    'settings.shell.starting': string;
+    'settings.shell.running': string;
+    'settings.shell.failed': string;
+    'settings.shell.disabled': string;
+    'settings.shell.restart': string;
+    'settings.shell.note': string;
 };
 export declare const en: {
     'settings.title': string;
@@ -23,5 +37,19 @@ export declare const en: {
     'settings.reset': string;
     'settings.damaged': string;
     'bubble.summon': string;
+    'settings.surface': string;
+    'settings.surface.auto': string;
+    'settings.surface.desktop': string;
+    'settings.surface.inline': string;
+    'settings.surface.both': string;
+    'settings.opacity': string;
+    'settings.shell': string;
+    'settings.shell.installing': string;
+    'settings.shell.starting': string;
+    'settings.shell.running': string;
+    'settings.shell.failed': string;
+    'settings.shell.disabled': string;
+    'settings.shell.restart': string;
+    'settings.shell.note': string;
 };
 //# sourceMappingURL=locales.d.ts.map

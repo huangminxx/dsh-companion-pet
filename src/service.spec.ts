@@ -94,6 +94,15 @@ describe('PetService', () => {
     expect(s.state('s1').sessions?.map((x) => x.sessionId)).toEqual(['s1'])
   })
 
+  it('surfaces the desktop shell status and supports setConfig for surface fields', () => {
+    const s = makeService()
+    s.setShellStatus({ state: 'running', desktopHost: true, pid: 1234, requestedSurface: 'desktop', effectiveSurface: 'desktop' })
+    expect(s.state().shell).toMatchObject({ state: 'running', desktopHost: true, pid: 1234 })
+    expect(s.setConfig({ surface: 'desktop', opacity: 0.6 }).display).toMatchObject({ surface: 'desktop', opacity: 0.6 })
+    s.setShellStatus(undefined)
+    expect(s.state().shell).toBeUndefined()
+  })
+
   it('disabled service does not apply activity', () => {
     const home = mkdtempSync(path.join(os.tmpdir(), 'cp-service-'))
     const s = new PetService({ registry: new PetRegistry({ scanExternal: false }), ledger: new PetLedger(home), config: { enabled: false } })

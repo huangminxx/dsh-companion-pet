@@ -5,6 +5,9 @@ export declare const DISPLAY_INSET_MAX = 10000;
 export declare const BUBBLE_SCALE_MIN = 0.5;
 export declare const BUBBLE_SCALE_MAX = 2;
 export declare const PET_NAME_MAX_LENGTH = 32;
+export declare const SHELL_OPACITY_MIN = 0.3;
+export declare const SHELL_OPACITY_MAX = 1;
+export declare const DISPLAY_POSITION_LIMIT = 100000;
 export declare const DEFAULT_DISPLAY: PetDisplayConfig;
 export interface PetAffinityRecord {
     points: number;

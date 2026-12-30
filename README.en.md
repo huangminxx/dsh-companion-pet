@@ -4,11 +4,11 @@ English | [中文](README.md)
 
 Inspired by the Codex companion.
 
-A DeepSeek Harness (DSH) desktop-pet plugin: a floating companion inside the DSH Web window that reacts to session activity with sprite animations and bubbles.
+A DeepSeek Harness (DSH) desktop-pet plugin: the companion reacts to session activity with sprite animations and bubbles. In DSH Desktop it appears in its own transparent always-on-top window **above other applications** and stays visible when DSH is minimized.
 
 ## Positioning
 
-Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI components (slots, cards or panels, constrained by the interface layout) — the companion here is an independent top-level floating layer **above the DSH application layer**: it does not occupy layout, can be dragged, resized, hidden and summoned freely, and reacts to session activity in real time with animations and bubbles.
+Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI components (slots, cards or panels, constrained by the interface layout) — the companion here launches its own **cross-application floating window** (a separate Electron process) on DSH Desktop: it does not occupy the DSH layout and remains the topmost transparent window even when DSH is minimized or covered by other apps. On web / headless hosts it keeps the inline top-level overlay. Both forms can be dragged, resized, hidden and summoned freely, and react to session activity in real time with animations and bubbles.
 
 ## Features
 
@@ -17,11 +17,13 @@ Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI 
 - **Inline approvals**: when approval is required, Agree / Reject buttons appear directly below the pet, so you can approve or reject on the pet without switching back to the DeepSeek Harness page.
 - **10 built-in pets**: the nine original Codex companions plus Dounai, switchable in settings; the pet can be dragged, resized, hidden and summoned.
 - **Click interaction**: click the pet to pat it and raise affinity.
+- **Cross-application desktop overlay (Windows DSH Desktop)**: a transparent, frameless, always-on-top window that stays out of the taskbar and never steals focus; clicks pass through outside the pet; it stays above other apps when DSH is minimized; drag to move with persisted position, opacity, hide/summon.
 
 ## What is in this package
 
 - Host half (`lib/index.js`): `PetService`, session-event projection, the `/api/companion-pet/*` HTTP API, and static assets under `/companion-pet-assets/*`.
-- Client half (`lib/client.js`): the floating `PetDockEntry`, the `PetSprite` frame player (Codex v2 playback semantics), and the settings page section.
+- Client half (`lib/client.js`): the floating `PetDockEntry`, the `PetSprite` frame player (Codex v2 playback semantics), the settings page section, and the approval bridge.
+- Desktop shell (`shell/` + `src/shell-supervisor.ts`): a separate Electron process; on Windows x64 the runtime is downloaded, verified and installed on first use into `$DSH_HOME/companion-pet-shell/win32-x64/`.
 - Built-in pets: the nine original Codex companions (`assets/codex-pets/`, byte-identical copies of the Codex desktop spritesheets; see that directory's `README.md`) plus **Dounai** (`dounai`, the 10th built-in pet, using the V1.4 atlas `dounai-spritesheet-v1.4.png` with head-turn look frames enabled).
 
 ## Development
@@ -34,7 +36,7 @@ pnpm clean && pnpm build
 pnpm check:dist
 ```
 
-Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin_manager` `install_bundle` with this directory's absolute path).
+Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin_manager` `install_bundle` with this directory's absolute path). On Windows DSH Desktop the first enable prepares the desktop shell (Electron runtime download requires network).
 
 ## API
 
@@ -42,13 +44,28 @@ Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin
 - `GET /api/companion-pet/pets`
 - `POST /api/companion-pet/interact` `{kind: 'pet' | 'feed'}`
 - `POST /api/companion-pet/set-visible` `{visible}`
-- `POST /api/companion-pet/set-config` `{size?, right?, bottom?, bubbleScale?, visible?}`
+- `POST /api/companion-pet/set-config` `{size?, right?, bottom?, bubbleScale?, visible?, surface?, position?, opacity?, hideOnFullscreen?}`
 - `POST /api/companion-pet/set-name` `{name}`
 - `POST /api/companion-pet/set-pet` `{petId}`
 - `POST /api/companion-pet/panel-action` `{id}`
 - `POST /api/companion-pet/set-skin` `{skin?}`
+- `GET /api/companion-pet/shell/status`
+- `POST /api/companion-pet/shell/restart`
+- `POST /api/companion-pet/approvals` `{approvals: [{id, toolName?, reason?}]}` (client → host)
+- `GET /api/companion-pet/approvals/answers?wait=<seconds>` (host → client, long-poll)
 - `GET /api/companion-pet/diagnostics`
 - `GET /companion-pet-assets/<path>`
+
+## Desktop overlay (Windows DSH Desktop)
+
+- **When**: DSH Desktop host (an Electron host is detected) with `display.surface` set to `auto` (default) or `desktop`. `both` keeps the in-window pet and the desktop overlay; `inline` uses the in-window pet only.
+- **First enable**: downloads the Electron 45.8.3 win32-x64 runtime (~158 MB; npmmirror first, GitHub fallback), verifies its SHA-256, extracts it to `$DSH_HOME/companion-pet-shell/win32-x64/`, and copies `shell/` into `resources/app`. It then starts `companion-pet-shell.exe`, which talks to the Host over stdin/stdout JSON Lines.
+- **Window behaviour**: transparent, frameless, always on top (screen-saver level), no taskbar entry, never steals focus; clicks pass through outside the pet and interact on the pet; drag with persisted position/opacity. It stays visible when DSH is minimized or covered; disabling the plugin or quitting DSH stops the shell.
+- **Parity with the inline pet**: animations, idle/waiting blinks, look-direction, thinking bubble, click interaction and approval buttons. Approval buttons are fed from the DSH client's pending approvals to the Host; the desktop shell's Agree/Reject result is long-polled back to the client's own `PendingApproval.answer`, so the normal DSH approval flow is not intercepted.
+- **Settings → Companion pet**: display mode (auto / desktop / inline / both), overlay opacity, shell status and **Retry / restart shell**.
+- **Fault tolerance**: install/start failures fall back to the inline pet and show the error in settings; shell crashes retry up to 3 times; the shell exits on Host stdin EOF / watchdog.
+- **Limits**: exclusive-fullscreen apps (games, some video players) can cover the overlay; auto-install currently targets Windows x64 only (macOS/Linux can use a manually placed Electron runtime); the first install needs network; if DSH quits completely the shell exits too, so approval clicks still require the DSH client process.
+- **Offline/manual install**: extract an Electron win32-x64 runtime into `$DSH_HOME/companion-pet-shell/win32-x64/`, rename `electron.exe` to `companion-pet-shell.exe`, remove `resources/default_app.asar`; the plugin copies `shell/` into `resources/app` when it starts.
 
 ## Thinking bubble
 
@@ -63,4 +80,4 @@ This build follows the implementation document and adapts four findings from the
 3. `webUiExtensions` does not exist in 0.3.0-rc.2 here; the settings page is registered on the `settings.section` slot.
 4. This deployment serves the Web GUI under a path prefix (`https://<host>/app/fn-deepseek-harness/`), so client URLs are resolved against `document.baseURI` (`src/client/urls.ts`) rather than origin-root absolute paths — otherwise spritesheet requests 404.
 
-The desktop floating-shell part (implementation document §14) is not implemented and is not verifiable on this display-less Linux host.
+The desktop floating-shell part (implementation document §14) is now implemented: a Host-side `ShellSupervisor` plus a bundled Electron shell; on Windows x64 the Electron runtime is downloaded on first use. Shell rendering, protocol and the approval bridge were verified with Linux Electron; Windows transparency/topmost/click-through/focus behaviour still needs final verification on a real Windows DSH Desktop.

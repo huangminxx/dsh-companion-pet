@@ -27,7 +27,20 @@ describe('persist', () => {
   })
 
   it('clampDisplay roundtrips and getDshHome prefers env', () => {
-    expect(clampDisplay({ size: 160 })).toMatchObject({ size: 160 })
+    expect(clampDisplay({ size: 160 })).toMatchObject({ size: 160, surface: 'auto', position: null, opacity: 1, hideOnFullscreen: false })
     expect(getDshHome({ DSH_HOME: '/x' } as any)).toBe('/x')
+  })
+
+  it('clamps desktop shell display fields', () => {
+    const d = clampDisplay({
+      surface: 'desktop', position: { x: 12.6, y: -4.4 }, opacity: 0.1, hideOnFullscreen: true,
+    })
+    expect(d.surface).toBe('desktop')
+    expect(d.position).toEqual({ x: 13, y: -4 })
+    expect(d.opacity).toBe(0.3)
+    expect(d.hideOnFullscreen).toBe(true)
+    expect(clampDisplay({ surface: 'nonsense', position: { x: 1, y: NaN }, opacity: 5 }))
+      .toMatchObject({ surface: 'auto', position: null, opacity: 1 })
+    expect(clampDisplay({ surface: 'both', position: null, opacity: 0.8 })).toMatchObject({ surface: 'both', position: null, opacity: 0.8 })
   })
 })

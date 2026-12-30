@@ -7,7 +7,7 @@ import { PetStateMachine } from './state.js'
 import { MAX_TREATS, onTurnCompleted, spendTreat } from './treats.js'
 import type {
   ActivityPhase, PetActivityInput, PetAffinityView, PetDisplayConfig, PetInteractResult,
-  PetSessionBubble, PetStateView,
+  PetSessionBubble, PetShellStatus, PetStateView,
 } from './types.js'
 import { isActivityPhase } from './types.js'
 
@@ -47,6 +47,8 @@ export interface PetServiceConfig {
   bottom?: number
   bubbleScale?: number
   petId?: string
+  surface?: PetDisplayConfig['surface']
+  opacity?: number
 }
 
 export interface PanelAction {
@@ -75,6 +77,7 @@ export class PetService {
   private readonly sessionActivity = new Map<string, SessionActivity>()
   private readonly sessionTitles = new Map<string, string>()
   private displaySessionId: string | undefined
+  private shellStatus: PetShellStatus | undefined
   private readonly panelActions: PanelAction[] = []
   private announcement: { text: string; until?: number } | undefined
   private turnCounter = 0
@@ -95,6 +98,8 @@ export class PetService {
         right: opts.config?.right ?? this.persist.display.right,
         bottom: opts.config?.bottom ?? this.persist.display.bottom,
         bubbleScale: opts.config?.bubbleScale ?? this.persist.display.bubbleScale,
+        surface: opts.config?.surface ?? this.persist.display.surface,
+        opacity: opts.config?.opacity ?? this.persist.display.opacity,
       })
       if (opts.config?.petId) this.persist.petId = opts.config.petId
     }
@@ -102,6 +107,11 @@ export class PetService {
 
   private save(): void {
     try { this.ledger.write(this.persist) } catch (err) { this.diagnostics.push(`persist write failed: ${String(err)}`) }
+  }
+
+  /** Called by the desktop shell supervisor; surfaced in state.shell. */
+  setShellStatus(status: PetShellStatus | undefined): void {
+    this.shellStatus = status ? { ...status } : undefined
   }
 
   private currentPet() {
@@ -155,6 +165,7 @@ export class PetService {
       ...(chosenId && this.sessionTitles.get(chosenId) ? { sessionTitle: this.sessionTitles.get(chosenId) } : {}),
       sessionActive: snap.sessionActive,
       ...(sessions.length > 0 ? { sessions } : {}),
+      ...(this.shellStatus ? { shell: { ...this.shellStatus } } : {}),
       affinity: affinityView(this.persist.affinity, now),
       display: { ...this.persist.display },
       pet: { id: petId, displayName: pet?.displayName ?? petId, description: pet?.description ?? '' },

@@ -37,8 +37,17 @@ export function PetSettingsCard({ store = petStore }: PetSettingsCardProps): Rea
   const state = snap.state
   const pets = snap.pets
   const [size, setSize] = useState(state?.display.size ?? 160)
+  const [opacity, setOpacity] = useState(state?.display.opacity ?? 1)
 
   useEffect(() => { if (state) setSize(state.display.size) }, [state?.display.size])
+  useEffect(() => { if (state) setOpacity(state.display.opacity ?? 1) }, [state?.display.opacity])
+  const shell = state?.shell
+  const shellLabel = !shell ? ''
+    : shell.state === 'running' ? t['settings.shell.running']
+      : shell.state === 'installing' ? t['settings.shell.installing']
+        : shell.state === 'starting' ? t['settings.shell.starting']
+          : shell.state === 'failed' ? t['settings.shell.failed']
+            : t['settings.shell.disabled']
   useEffect(() => { if (pets.length === 0) void store.loadPets() }, [pets.length, store])
 
   const noneSelected = !!state && !state.display.visible
@@ -101,6 +110,43 @@ export function PetSettingsCard({ store = petStore }: PetSettingsCardProps): Rea
             <button type="button" className="cp-btn" onClick={() => { void store.post('/api/companion-pet/set-visible', { visible: true }).then(() => store.poll()) }}>{t['settings.summon']}</button>
             <button type="button" className="cp-btn" onClick={() => { void store.post('/api/companion-pet/set-config', { right: 24, bottom: 120 }).then(() => store.poll()) }}>{t['settings.reset']}</button>
           </div>
+          <div className="cp-row">
+            <span>{t['settings.surface']}</span>
+            <select
+              className="cp-select"
+              value={state.display.surface ?? 'auto'}
+              onChange={(e) => { void store.post('/api/companion-pet/set-config', { surface: e.target.value }).then(() => store.poll()) }}
+            >
+              <option value="auto">{t['settings.surface.auto']}</option>
+              <option value="desktop">{t['settings.surface.desktop']}</option>
+              <option value="inline">{t['settings.surface.inline']}</option>
+              <option value="both">{t['settings.surface.both']}</option>
+            </select>
+          </div>
+          <div className="cp-row">
+            <span>{t['settings.opacity']}</span>
+            <input
+              type="range" min={0.3} max={1} step={0.05} value={opacity}
+              onChange={(e) => setOpacity(Number(e.target.value))}
+              onMouseUp={() => { void store.post('/api/companion-pet/set-config', { opacity }).then(() => store.poll()) }}
+              onTouchEnd={() => { void store.post('/api/companion-pet/set-config', { opacity }).then(() => store.poll()) }}
+            />
+            <span>{Math.round(opacity * 100)}%</span>
+          </div>
+          {shell ? (
+            <div className="cp-row" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 6 }}>
+              <div><strong>{t['settings.shell']}</strong>：{shellLabel}</div>
+              {shell.message ? <div className="cp-muted">{shell.message}</div> : null}
+              <div>
+                <button
+                  type="button"
+                  className="cp-btn"
+                  onClick={() => { void store.post('/api/companion-pet/shell/restart', {}).then(() => store.poll()) }}
+                >{t['settings.shell.restart']}</button>
+              </div>
+              <div className="cp-muted">{t['settings.shell.note']}</div>
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

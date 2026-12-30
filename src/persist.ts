@@ -9,9 +9,13 @@ export const DISPLAY_INSET_MAX = 10000
 export const BUBBLE_SCALE_MIN = 0.5
 export const BUBBLE_SCALE_MAX = 2
 export const PET_NAME_MAX_LENGTH = 32
+export const SHELL_OPACITY_MIN = 0.3
+export const SHELL_OPACITY_MAX = 1
+export const DISPLAY_POSITION_LIMIT = 100000
 
 export const DEFAULT_DISPLAY: PetDisplayConfig = {
   visible: true, size: 160, right: 24, bottom: 120, bubbleScale: 1,
+  surface: 'auto', position: null, opacity: 1, hideOnFullscreen: false,
 }
 
 export interface PetAffinityRecord {
@@ -61,6 +65,24 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n))
 }
 
+const SURFACES = ['auto', 'desktop', 'inline', 'both'] as const
+
+function clampSurface(value: unknown, fallback: PetDisplayConfig['surface']): NonNullable<PetDisplayConfig['surface']> {
+  return (SURFACES as readonly string[]).includes(String(value)) ? value as NonNullable<PetDisplayConfig['surface']> : (fallback ?? 'auto')
+}
+
+function clampPosition(value: unknown, fallback: PetDisplayConfig['position']): { x: number; y: number } | null {
+  if (value === undefined) return fallback ?? null
+  if (value === null) return null
+  if (typeof value !== 'object' || Array.isArray(value)) return fallback ?? null
+  const v = value as Record<string, unknown>
+  const x = num(v.x, NaN)
+  const y = num(v.y, NaN)
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return fallback ?? null
+  const lim = DISPLAY_POSITION_LIMIT
+  return { x: clamp(Math.round(x), -lim, lim), y: clamp(Math.round(y), -lim, lim) }
+}
+
 export function clampDisplay(input: Partial<PetDisplayConfig> | undefined, base: PetDisplayConfig = DEFAULT_DISPLAY): PetDisplayConfig {
   const d = input ?? {}
   return {
@@ -69,6 +91,10 @@ export function clampDisplay(input: Partial<PetDisplayConfig> | undefined, base:
     right: clamp(Math.round(num(d.right, base.right)), 0, DISPLAY_INSET_MAX),
     bottom: clamp(Math.round(num(d.bottom, base.bottom)), 0, DISPLAY_INSET_MAX),
     bubbleScale: clamp(num(d.bubbleScale, base.bubbleScale), BUBBLE_SCALE_MIN, BUBBLE_SCALE_MAX),
+    surface: clampSurface(d.surface, base.surface),
+    position: clampPosition(d.position, base.position),
+    opacity: clamp(num(d.opacity, base.opacity ?? 1), SHELL_OPACITY_MIN, SHELL_OPACITY_MAX),
+    hideOnFullscreen: typeof d.hideOnFullscreen === 'boolean' ? d.hideOnFullscreen : (base.hideOnFullscreen ?? false),
   }
 }
 

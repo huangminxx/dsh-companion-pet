@@ -48,6 +48,32 @@ export interface PetDisplayConfig {
     right: number;
     bottom: number;
     bubbleScale: number;
+    /** 'auto' = desktop shell when running on the DSH desktop host, inline otherwise. */
+    surface?: 'auto' | 'desktop' | 'inline' | 'both';
+    /** Desktop shell window top-left position (DIP, virtual desktop coordinates); null = default corner. */
+    position?: {
+        x: number;
+        y: number;
+    } | null;
+    /** Desktop shell opacity (0.3–1). */
+    opacity?: number;
+    /** Optional: hide the shell while a fullscreen app is in front. */
+    hideOnFullscreen?: boolean;
+}
+export type PetShellState = 'disabled' | 'installing' | 'starting' | 'running' | 'failed';
+export interface PetShellStatus {
+    state: PetShellState;
+    /** Whether the current host looks like the DSH Desktop app (can open a desktop window). */
+    desktopHost: boolean;
+    /** Requested display surface. */
+    requestedSurface?: 'auto' | 'desktop' | 'inline' | 'both';
+    /** Effective surface, taking shell availability into account. */
+    effectiveSurface?: 'desktop' | 'inline' | 'both';
+    pid?: number;
+    /** 0–1 while the Electron runtime downloads. */
+    progress?: number;
+    message?: string;
+    attempt?: number;
 }
 export interface PetSessionBubble {
     sessionId: string;
@@ -79,6 +105,8 @@ export interface PetStateView {
     sessionTitle?: string;
     sessionActive: boolean;
     sessions?: PetSessionBubble[];
+    /** State of the optional desktop floating shell. */
+    shell?: PetShellStatus;
     affinity: PetAffinityView;
     display: PetDisplayConfig;
     pet: {

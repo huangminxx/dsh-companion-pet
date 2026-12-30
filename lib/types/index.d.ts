@@ -9,6 +9,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     bottom: z<number, number, "defined">;
     bubbleScale: z<number, number, "defined">;
     petId: z<string, string, "defined">;
+    surface: z<string, string, "defined">;
+    opacity: z<number, number, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     enabled: z<boolean, boolean, "defined">;
     visible: z<boolean, boolean, "defined">;
@@ -17,6 +19,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     bottom: z<number, number, "defined">;
     bubbleScale: z<number, number, "defined">;
     petId: z<string, string, "defined">;
+    surface: z<string, string, "defined">;
+    opacity: z<number, number, "defined">;
 }>>, "plain">;
 export interface CompanionPetConfig {
     enabled?: boolean;
@@ -26,6 +30,8 @@ export interface CompanionPetConfig {
     bottom?: number;
     bubbleScale?: number;
     petId?: string;
+    surface?: 'auto' | 'desktop' | 'inline' | 'both';
+    opacity?: number;
 }
 export interface PetHostContext {
     webServer: any;

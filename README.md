@@ -4,11 +4,11 @@
 
 灵感来自 Codex 的智能伙伴。
 
-DeepSeek Harness（DSH）桌宠插件：在 DSH Web 窗口里悬浮一只伙伴宠物，随会话活动切换动画并显示气泡。
+DeepSeek Harness（DSH）桌宠插件：宠物随会话活动切换动画并显示气泡；在 DSH Desktop 桌面端，它会以独立的透明置顶悬浮窗显示，**始终盖在其他应用之上**（DSH 最小化后也不会消失）。
 
 ## 产品定位
 
-与常见的宠物插件不同：其它宠物类插件通常以界面组件的形式**嵌在 DeepSeek Harness 内部**（slot、卡片或面板，受界面布局约束）；本插件的智能伙伴则以独立的顶层悬浮层**悬浮于 DSH 应用层之上**——不占用界面布局，可自由拖动、调整大小、隐藏/召唤，并随会话活动实时切换动作与气泡。
+与常见的宠物插件不同：其它宠物类插件通常以界面组件的形式**嵌在 DeepSeek Harness 内部**（slot、卡片或面板，受界面布局约束）；本插件的智能伙伴在 DSH Desktop 上会拉起自己的**跨应用悬浮窗**（独立 Electron 进程），不占用 DSH 界面布局，DSH 最小化或被其他应用盖住时宠物仍然是桌面上最顶层的透明窗口；在网页/无桌面环境则继续以内嵌顶层悬浮层显示。两种形态都可自由拖动、调整大小、隐藏/召唤，并随会话活动实时切换动作与气泡。
 
 ## 功能
 
@@ -17,11 +17,13 @@ DeepSeek Harness（DSH）桌宠插件：在 DSH Web 窗口里悬浮一只伙伴�
 - **授权操作直达**：需要授权时，宠物下方直接出现「同意 / 拒绝」按钮，可在宠物上完成同意或拒绝，无需回到 DeepSeek Harness 页面操作。
 - **10 只内置宠物**：9 只 Codex 原版宠物 + 豆奶 Dounai，可在设置页切换；支持拖动、调整大小、隐藏与召唤。
 - **点击互动**：点击宠物摸头，增加亲密度。
+- **跨应用桌面悬浮（Windows DSH Desktop）**：宠物是透明、无边框、始终置顶的独立窗口，不占任务栏、不抢焦点；鼠标在宠物外可穿透到下方应用；DSH 最小化后仍悬浮在其他应用之上；支持拖动并记住位置、透明度、隐藏/召唤。
 
 ## 包含内容
 
 - Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。
-- Client 半区（`lib/client.js`）：悬浮宠物 `PetDockEntry`、`PetSprite` 帧播放器（Codex v2 播放语义）、设置页分区。
+- Client 半区（`lib/client.js`）：悬浮宠物 `PetDockEntry`、`PetSprite` 帧播放器（Codex v2 播放语义）、设置页分区、授权桥接。
+- 桌面悬浮壳（`shell/` + `src/shell-supervisor.ts`）：独立的 Electron 窗口进程；Windows x64 首次使用时自动下载并校验 Electron 运行时，之后从 `$DSH_HOME/companion-pet-shell/win32-x64/` 启动。
 - 内置宠物：9 只 Codex 原版宠物（`assets/codex-pets/`，Codex 桌面端图集的逐字节拷贝；见该目录 `README.md`）加上 **豆奶 Dounai**（`dounai`，第 10 只内置宠物，使用 V1.4 图集 `dounai-spritesheet-v1.4.png`，已启用头部视线跟随）。
 
 ## 开发
@@ -34,7 +36,7 @@ pnpm clean && pnpm build
 pnpm check:dist
 ```
 
-用 DSH 的插件管理器安装本 bundle（在插件页选择 **Add plugin**，或使用 `plugin_manager` 的 `install_bundle`，传入本目录的绝对路径）。
+用 DSH 的插件管理器安装本 bundle（在插件页选择 **Add plugin**，或使用 `plugin_manager` 的 `install_bundle`，传入本目录的绝对路径）。在 Windows DSH Desktop 上启用后，首次会自动准备桌面悬浮壳（需要网络下载 Electron 运行时）。
 
 ## API
 
@@ -42,13 +44,28 @@ pnpm check:dist
 - `GET /api/companion-pet/pets`
 - `POST /api/companion-pet/interact` `{kind: 'pet' | 'feed'}`
 - `POST /api/companion-pet/set-visible` `{visible}`
-- `POST /api/companion-pet/set-config` `{size?, right?, bottom?, bubbleScale?, visible?}`
+- `POST /api/companion-pet/set-config` `{size?, right?, bottom?, bubbleScale?, visible?, surface?, position?, opacity?, hideOnFullscreen?}`
 - `POST /api/companion-pet/set-name` `{name}`
 - `POST /api/companion-pet/set-pet` `{petId}`
 - `POST /api/companion-pet/panel-action` `{id}`
 - `POST /api/companion-pet/set-skin` `{skin?}`
+- `GET /api/companion-pet/shell/status`
+- `POST /api/companion-pet/shell/restart`
+- `POST /api/companion-pet/approvals` `{approvals: [{id, toolName?, reason?}]}`（client → host）
+- `GET /api/companion-pet/approvals/answers?wait=<秒>`（host → client，长轮询）
 - `GET /api/companion-pet/diagnostics`
 - `GET /companion-pet-assets/<path>`
+
+## 桌面悬浮（Windows DSH Desktop）
+
+- **触发**：DSH Desktop 宿主（检测到 Electron 宿主环境）且 `display.surface` 为 `auto`（默认）或 `desktop`。`both` 同时显示窗口内和桌面悬浮；`inline` 只用窗口内。
+- **首次启用**：自动下载 Electron 45.8.3 win32-x64 运行时（约 158MB；npmmirror 优先，GitHub 兜底），SHA-256 校验后解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，并把 `shell/` 复制到 `resources/app`。随后启动 `companion-pet-shell.exe`，通过 stdin/stdout JSON Lines 与 Host 通信。
+- **窗口行为**：透明、无边框、置顶（screen-saver 级）、不占任务栏、不抢焦点；鼠标在宠物外穿透到下方窗口，在宠物上可悬停、点击、拖动；位置/透明度持久化。DSH 最小化或切到其他应用后仍显示，禁用插件或退出 DSH 后壳退出。
+- **与窗口内一致**：动作/等待/空闲眨眼、视线跟随、思考气泡、点击互动、授权按钮。授权按钮由 DSH 客户端把待审批项同步给 Host，再经长轮询把桌面壳上的「同意/拒绝」结果交回客户端自己的 `PendingApproval.answer`，不会抢占 DSH 自带的授权流程。
+- **设置 → 伙伴宠物**：显示方式（自动 / 桌面悬浮 / 窗口内 / 同时显示）、悬浮窗透明度、桌面悬浮壳状态与“重试 / 重启悬浮壳”。
+- **容错**：下载或启动失败时回退到窗口内宠物，错误显示在设置页；壳崩溃自动重试（最多 3 次）；Host 退出时壳通过 stdin EOF/watchdog 退出。
+- **已知限制**：独占全屏应用（全屏游戏、部分视频播放器）会盖住悬浮窗；自动安装目前只支持 Windows x64（macOS/Linux 可用手动放置的 Electron 运行时）；首次安装需要网络；DSH 完全退出后悬浮壳也会退出，所以授权点击仍需要 DSH 客户端进程在运行。
+- **手动离线安装**：把 Electron win32-x64 运行时解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，将 `electron.exe` 重命名为 `companion-pet-shell.exe`，删掉 `resources/default_app.asar`；插件启动时会自动把 `shell/` 复制到 `resources/app`。
 
 ## 思考气泡
 
@@ -63,4 +80,4 @@ pnpm check:dist
 3. 0.3.0-rc.2 这里没有 `webUiExtensions` 服务，设置页注册在 `settings.section` slot 上。
 4. 本部署把 Web GUI 挂在路径前缀下（`https://<host>/app/fn-deepseek-harness/`），因此 client URL 以 `document.baseURI` 为基准解析（`src/client/urls.ts`），而不是从站点根开始的绝对路径——否则宠物图集请求会 404。
 
-桌面悬浮壳部分（实现文档 §14）未实现，也无法在本机无显示环境的 Linux 上验证。
+桌面悬浮壳（实现文档 §14）现已实现：Host 侧 `ShellSupervisor` + 自带 Electron 悬浮壳，Windows x64 首次使用时自动下载 Electron 运行时。壳的页面渲染、协议、授权桥接已在 Linux Electron 下验证；Windows 的透明/置顶/穿透/不抢焦点仍需在 Windows DSH Desktop 真机上做最终确认。

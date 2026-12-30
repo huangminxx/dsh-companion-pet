@@ -99,8 +99,28 @@ describe('PetDockEntry state effects', () => {
     expect(answers).toEqual(['allowed-once', 'rejected'])
   })
 
+  it('hides the inline pet while the desktop shell is running unless surface is inline/both', async () => {
+  const base = viewFor('thinking', '思考中')
+  const shellRunning = { ...base, display: { ...base.display, surface: 'auto' as const }, shell: { state: 'running' as const, desktopHost: true } }
+  const store = await storeFor(shellRunning)
+  const { container } = render(<PetDockEntry store={store} />)
+  expect(container.querySelector('.cp-pet')).toBeNull()
+  cleanup()
+
+  const both = { ...shellRunning, display: { ...shellRunning.display, surface: 'both' as const } }
+  const bothStore = await storeFor(both)
+  const bothRender = render(<PetDockEntry store={bothStore} />)
+  expect(bothRender.container.querySelector('.cp-pet')).toBeTruthy()
+  cleanup()
+
+  const inline = { ...shellRunning, display: { ...shellRunning.display, surface: 'inline' as const } }
+  const inlineStore = await storeFor(inline)
+  const inlineRender = render(<PetDockEntry store={inlineStore} />)
+  expect(inlineRender.container.querySelector('.cp-pet')).toBeTruthy()
+})
+
   /* Multi-session "+N" badge is temporarily disabled (hidden), so its test is commented out.
-    it('shows +N only for other live sessions and opens one on click', async () => {
+  it('shows +N only for other live sessions and opens one on click', async () => {
       const other = { sessionId: 's2', animation: 'running' as const, bubble: '', phase: 'thinking' as const, sessionTitle: '另一个会话' }
       const self = { sessionId: 's1', animation: 'running' as const, bubble: '', phase: 'thinking' as const }
       const withBoth = { ...viewFor('thinking', '思考中'), sessionId: 's1', sessions: [self, other] }

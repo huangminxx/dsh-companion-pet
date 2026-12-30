@@ -1,6 +1,6 @@
 import { type PetLedger } from './persist.js';
 import type { PetRegistry } from './registry.js';
-import type { PetActivityInput, PetDisplayConfig, PetInteractResult, PetStateView } from './types.js';
+import type { PetActivityInput, PetDisplayConfig, PetInteractResult, PetShellStatus, PetStateView } from './types.js';
 export declare const MAX_SESSION_BUBBLES = 12;
 export declare const MAX_PANEL_ACTIONS = 8;
 export declare const MAX_THINKING_CHARS = 4000;
@@ -14,6 +14,8 @@ export interface PetServiceConfig {
     bottom?: number;
     bubbleScale?: number;
     petId?: string;
+    surface?: PetDisplayConfig['surface'];
+    opacity?: number;
 }
 export interface PanelAction {
     id: string;
@@ -39,12 +41,15 @@ export declare class PetService {
     private readonly sessionActivity;
     private readonly sessionTitles;
     private displaySessionId;
+    private shellStatus;
     private readonly panelActions;
     private announcement;
     private turnCounter;
     private readonly getSessionTitle;
     constructor(opts: PetServiceOptions);
     private save;
+    /** Called by the desktop shell supervisor; surfaced in state.shell. */
+    setShellStatus(status: PetShellStatus | undefined): void;
     private currentPet;
     pets(): import("./types.js").PetDefinitionView[];
     state(currentSessionId?: string): PetStateView;

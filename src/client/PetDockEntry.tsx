@@ -96,6 +96,10 @@ export function PetDockEntry({ store = petStore, approvalSource = EMPTY_APPROVAL
   if (!state.enabled) return null
 
   const display = state.display
+  const surface = display.surface ?? 'auto'
+  // The desktop shell is showing the pet in its own always-on-top window;
+  // avoid a duplicate inline pet. 'both' keeps the inline copy as well.
+  if (state.shell?.state === 'running' && surface !== 'inline' && surface !== 'both') return null
 
   if (!display.visible) {
     return (

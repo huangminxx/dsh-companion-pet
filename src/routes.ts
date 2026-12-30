@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { HttpError, readJsonBody, sendError, writeJson } from './http.js'
 import type { PetService } from './service.js'
+import type { PetShellStatus } from './types.js'
 
 export const API_PREFIX = '/api/companion-pet'
 export const ASSET_PREFIX = '/companion-pet-assets'
@@ -99,7 +100,14 @@ function queryOf(req: IncomingMessage): URL {
   return new URL(req.url ?? '/', 'http://localhost')
 }
 
-export function registerPetRoutes(webServer: WebServerLike, service: PetService): () => void {
+export interface ShellControl {
+  status(): PetShellStatus
+  restart(): PetShellStatus
+  setApprovals(input: unknown): unknown
+  takeAnswers(): Array<{ id: string; outcome: 'allowed-once' | 'rejected' }>
+}
+
+export function registerPetRoutes(webServer: WebServerLike, service: PetService, shell?: ShellControl): () => void {
   const disposers: Array<() => void> = []
   const add = (route: WebRouteLike) => disposers.push(webServer.register(route))
 
@@ -157,7 +165,7 @@ export function registerPetRoutes(webServer: WebServerLike, service: PetService)
         const body = await readJsonBody(req) as Record<string, unknown> | undefined
         if (!body) { writeJson(res, 400, { ok: false, error: 'bad-request' }); return }
         const patch: Record<string, unknown> = {}
-        for (const key of ['visible', 'size', 'right', 'bottom', 'bubbleScale'] as const) {
+        for (const key of ['visible', 'size', 'right', 'bottom', 'bubbleScale', 'surface', 'position', 'opacity', 'hideOnFullscreen'] as const) {
           if (body[key] !== undefined) patch[key] = body[key]
         }
         writeJson(res, 200, service.setConfig(patch as any))
@@ -209,6 +217,52 @@ export function registerPetRoutes(webServer: WebServerLike, service: PetService)
         const body = await readJsonBody(req) as Record<string, unknown> | undefined
         writeJson(res, 200, service.setSkin(typeof body?.skin === 'string' ? body.skin : undefined))
       } catch (err) { sendError(res, err) }
+    },
+  })
+
+  add({
+    kind: 'exact',
+    path: `${API_PREFIX}/shell/status`,
+    handler: (_req, res) => {
+      writeJson(res, 200, shell ? shell.status() : { state: 'disabled', desktopHost: false })
+    },
+  })
+
+  add({
+    kind: 'exact',
+    path: `${API_PREFIX}/approvals`,
+    handler: async (req, res) => {
+      try {
+        const body = await readJsonBody(req) as Record<string, unknown> | undefined
+        if (!body || !Array.isArray(body.approvals)) { writeJson(res, 400, { ok: false, error: 'bad-request' }); return }
+        shell?.setApprovals(body.approvals)
+        writeJson(res, 200, { ok: true, count: body.approvals.length })
+      } catch (err) { sendError(res, err) }
+    },
+  })
+
+  add({
+    kind: 'exact',
+    path: `${API_PREFIX}/approvals/answers`,
+    handler: async (req, res) => {
+      const q = queryOf(req)
+      const seconds = Math.max(0, Math.min(15, Number(q.searchParams.get('wait') ?? '0') || 0))
+      const deadline = Date.now() + seconds * 1000
+      let answers = shell?.takeAnswers() ?? []
+      while (answers.length === 0 && shell && Date.now() < deadline) {
+        if (res.destroyed || res.writableEnded) return
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        answers = shell.takeAnswers()
+      }
+      if (!res.destroyed && !res.writableEnded) writeJson(res, 200, { answers })
+    },
+  })
+
+  add({
+    kind: 'exact',
+    path: `${API_PREFIX}/shell/restart`,
+    handler: (_req, res) => {
+      writeJson(res, 200, shell ? shell.restart() : { state: 'disabled', desktopHost: false })
     },
   })
 
