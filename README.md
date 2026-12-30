@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 中文
 
+灵感来自 Codex 的智能伙伴。
+
 DeepSeek Harness（DSH）桌宠插件：在 DSH Web 窗口里悬浮一只伙伴宠物，随会话活动切换动画并显示气泡。
 
 ## 包含内容

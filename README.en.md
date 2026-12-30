@@ -2,6 +2,8 @@
 
 English | [中文](README.md)
 
+Inspired by the Codex companion.
+
 A DeepSeek Harness (DSH) desktop-pet plugin: a floating companion inside the DSH Web window that reacts to session activity with sprite animations and bubbles.
 
 ## What is in this package
