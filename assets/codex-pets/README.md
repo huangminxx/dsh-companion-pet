@@ -36,6 +36,7 @@
 
 - 第 0–8 行为 9 个状态动画（与设计师 V1.2 相同，无相邻重复帧）；
 - 第 9–10 行为 16 方向头部转向 look 帧（`lookMode: "head-turn"`，`dir 0 = 正上`，顺时针每 22.5° 一档）：身体保持不动，只有头部转向鼠标；
+- idle 眨眼帧（第 1、2 帧）的闭眼时长按产品要求减半：每帧 330ms（原 660ms），通过 `codex-pets.json` 里豆奶的 `idleSlowDurationsMs` 覆盖；
 - 未随头部转动改变的像素已由 `scripts/prepare-dounai.mjs` 对齐到图集 idle 单元格，确保鼠标转动时身体与 idle 逐像素一致。
 
 ## 文件与 SHA-256

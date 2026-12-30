@@ -36,6 +36,7 @@ Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spriteshe
 
 - Rows 0–8 are the 9 state animations (same as designer V1.2, no duplicate adjacent frames).
 - Rows 9–10 are the 16-direction head-turn look frames (`lookMode: "head-turn"`, `dir 0 = up`, clockwise in 22.5° steps): the body stays still and only the head turns toward the pointer.
+- The idle blink frames (1 and 2) have their closed-eye duration halved at the product's request: 330ms each instead of 660ms, via Dounai's `idleSlowDurationsMs` override in `codex-pets.json`.
 - Pixels not changed by the head turn are normalized to the atlas idle cell by `scripts/prepare-dounai.mjs`, so the body stays pixel-identical to the idle frame while the pointer moves.
 
 ## Files and SHA-256

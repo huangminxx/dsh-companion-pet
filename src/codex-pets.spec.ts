@@ -70,6 +70,10 @@ describe('codex-pets assets', () => {
     expect(c.animations.running.durationsMs).toEqual([120, 120, 120, 120, 120, 220])
     expect(c.animations.review.durationsMs).toEqual([150, 150, 150, 150, 150, 280])
     expect(c.idleSlowDurationsMs).toEqual([1680, 660, 660, 840, 840, 1920])
+    // Dounai's idle blink (frames 1,2) uses a halved closed-eye duration (product tweak).
+    const dounai = defs[9]!
+    expect(dounai.idleSlowDurationsMs).toEqual([1680, 330, 330, 840, 840, 1920])
+    expect(buildFramePlan(dounai, 'idle', false, false).frames.map((f) => f.dur)).toEqual(dounai.idleSlowDurationsMs)
   })
 
   it('buildFramePlan implements idleSlow / 3x+idleSlow / loop / paused', () => {

@@ -356,6 +356,14 @@
       "waitingBlinkFrames": [
         2,
         3
+      ],
+      "idleSlowDurationsMs": [
+        1680,
+        330,
+        330,
+        840,
+        840,
+        1920
       ]
     }
   ]
