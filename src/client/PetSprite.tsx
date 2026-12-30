@@ -15,6 +15,9 @@ export interface PetSpriteProps {
   style?: CSSProperties
 }
 
+/** How long a static look frame stays after the pointer stops moving (then idle animation resumes). */
+export const LOOK_POINTER_IDLE_MS = 2000
+
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState<boolean>(() => {
     return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -48,9 +51,14 @@ export function PetSprite(props: PetSpriteProps): ReactElement {
     let raf = 0
     let lastX = -9999
     let lastY = -9999
+    let idleTimer: ReturnType<typeof setTimeout> | null = null
     const onMove = (ev: MouseEvent) => {
       lastX = ev.clientX
       lastY = ev.clientY
+      // Look frames are static. Once the pointer rests, drop the look frame so
+      // the normal idle animation (breathing and blinking) resumes.
+      if (idleTimer !== null) clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => { setLook(null) }, LOOK_POINTER_IDLE_MS)
       if (raf !== 0) return
       raf = window.requestAnimationFrame(() => {
         raf = 0
@@ -71,6 +79,7 @@ export function PetSprite(props: PetSpriteProps): ReactElement {
     return () => {
       window.removeEventListener('mousemove', onMove)
       if (raf !== 0) window.cancelAnimationFrame(raf)
+      if (idleTimer !== null) clearTimeout(idleTimer)
     }
   }, [def.look])
 

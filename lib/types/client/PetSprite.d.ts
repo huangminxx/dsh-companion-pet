@@ -10,5 +10,7 @@ export interface PetSpriteProps {
     onFrameCell?: (row: number, col: number) => void;
     style?: CSSProperties;
 }
+/** How long a static look frame stays after the pointer stops moving (then idle animation resumes). */
+export declare const LOOK_POINTER_IDLE_MS = 2000;
 export declare function PetSprite(props: PetSpriteProps): ReactElement;
 //# sourceMappingURL=PetSprite.d.ts.map
