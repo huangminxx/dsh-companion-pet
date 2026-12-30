@@ -67,6 +67,8 @@ export interface PetDefinitionView {
   frames: number[]
   animations: Record<PetAnimation, PetAnimationDef>
   idleSlowDurationsMs: number[]
+  /** Frame indices of the waiting animation that show closed eyes (occasional-blink support). */
+  waitingBlinkFrames?: number[]
   look?: PetLookDef
   spritesheetUrl: string
   previewUrl?: string

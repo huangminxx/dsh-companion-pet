@@ -18,6 +18,8 @@ interface CodexPetJsonPet {
   previewBytes: number
   previewSha256: string
   spriteVersionNumber: number
+  /** Frame indices of the waiting animation that show closed eyes. */
+  waitingBlinkFrames?: number[]
   /** 'none'/'whole' suppress look-direction frames (rows 9-10) for this pet; 'head-turn' enables them. */
   lookMode?: 'none' | 'whole' | 'head-turn' | 'head'
 }
@@ -120,6 +122,7 @@ export function loadCodexPets(assetsDir: string = defaultCodexPetsDir()): LoadCo
       frames: [...data.sprite.requiredFramesByRow],
       animations,
       idleSlowDurationsMs: [...data.idleSlow.durationsMs],
+      ...(pet.waitingBlinkFrames && pet.waitingBlinkFrames.length > 0 ? { waitingBlinkFrames: [...pet.waitingBlinkFrames] } : {}),
       ...(pet.lookMode === 'none' || pet.lookMode === 'whole' ? {} : { look: { rows: [9, 10], activeStates: ['idle', 'running', 'waving'] } }),
       spritesheetUrl: `${CODEX_PETS_URL_PREFIX}/${pet.spritesheet.split(path.sep).join('/')}`,
       previewUrl: `${CODEX_PETS_URL_PREFIX}/${pet.preview.split(path.sep).join('/')}`,

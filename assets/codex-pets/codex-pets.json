@@ -218,7 +218,10 @@
       "spritesheetSha256": "bcbfcc762ee9305d16a7564b45e5957159df7bbf3758f4acfc029a59fbe22ab9",
       "preview": "previews/codex-spritesheet-v6.5880a09496.webp",
       "previewBytes": 136832,
-      "previewSha256": "466fbebcbf98660bbda6e82e1c50b896b5b339cdbadcc4873d049817b81da8e8"
+      "previewSha256": "466fbebcbf98660bbda6e82e1c50b896b5b339cdbadcc4873d049817b81da8e8",
+      "waitingBlinkFrames": [
+        2
+      ]
     },
     {
       "id": "dewey",
@@ -231,7 +234,11 @@
       "spritesheetSha256": "431e2568a59d2d8dbe279508510b3c1418e008e86b941d0332a34164df1a67b1",
       "preview": "previews/dewey-spritesheet-v5.6ff28af5c9.webp",
       "previewBytes": 119422,
-      "previewSha256": "36cf95de95b4b81a2871f10a71465eabf449007d003f46de6ab2414336c94d98"
+      "previewSha256": "36cf95de95b4b81a2871f10a71465eabf449007d003f46de6ab2414336c94d98",
+      "waitingBlinkFrames": [
+        2,
+        3
+      ]
     },
     {
       "id": "fireball",
@@ -244,7 +251,10 @@
       "spritesheetSha256": "50afd11bf10b56ee9e9f856fc0596c0d34f4ae487aefaba9df4af920bf244877",
       "preview": "previews/fireball-spritesheet-v5.4a66db7800.webp",
       "previewBytes": 114322,
-      "previewSha256": "a8dc95a0d93c30a3531c8a35244096d8ec456efb1f540f83c1b91f8245c8faf9"
+      "previewSha256": "a8dc95a0d93c30a3531c8a35244096d8ec456efb1f540f83c1b91f8245c8faf9",
+      "waitingBlinkFrames": [
+        5
+      ]
     },
     {
       "id": "hoots",
@@ -283,7 +293,10 @@
       "spritesheetSha256": "ef2c392b94eca3388b023a013ff0384bb1ea373a39e1eb657999633341ecc3f3",
       "preview": "previews/seedy-spritesheet-v10.4a8b1b7fb1.webp",
       "previewBytes": 111014,
-      "previewSha256": "9445a3541e3289fb6f2f1a45bff94f7e9bc6283b28dce572fb454f5ba1f6147c"
+      "previewSha256": "9445a3541e3289fb6f2f1a45bff94f7e9bc6283b28dce572fb454f5ba1f6147c",
+      "waitingBlinkFrames": [
+        3
+      ]
     },
     {
       "id": "stacky",
@@ -339,7 +352,11 @@
       "source": "docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell by scripts/prepare-dounai.mjs",
       "metadata": "dounai-spritesheet-v1.4.json",
       "lookMode": "head-turn",
-      "lookModeNote": "V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns."
+      "lookModeNote": "V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.",
+      "waitingBlinkFrames": [
+        2,
+        3
+      ]
     }
   ]
 }

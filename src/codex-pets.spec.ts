@@ -96,4 +96,23 @@ describe('codex-pets assets', () => {
     expect(scaledCellSize(192, 208, 160)).toEqual({ w: 148, h: 160 })
     expect(codexBackgroundPosition(4, 9, 8, 11)).toBe('57.14285714285714% 90%')
   })
+
+  it('waiting with blink frames loops in place and blinks occasionally', () => {
+    const dounai = defs[9]!
+    expect(dounai.waitingBlinkFrames).toEqual([2, 3])
+    const plan = buildFramePlan(dounai, 'waiting', false, false)
+    expect(plan.loopStart).toBe(0)
+    expect(plan.frames.every((f) => f.row === 6)).toBe(true)
+    const cols = plan.frames.map((f) => f.col)
+    const firstBlink = cols.indexOf(2)
+    expect(firstBlink).toBeGreaterThan(0)
+    expect(cols[firstBlink + 1]).toBe(3)
+    const cycleMs = plan.frames.reduce((sum, f) => sum + f.dur, 0)
+    expect(cycleMs).toBeGreaterThan(4000)
+    expect(cycleMs).toBeLessThan(7000)
+    // Pets without waiting blink frames keep the standard 3x + idleSlow plan.
+    const hoots = defs[3]!
+    expect(hoots.waitingBlinkFrames).toBeUndefined()
+    expect(buildFramePlan(hoots, 'waiting', false, false).loopStart).toBe(6 * 3)
+  })
 })

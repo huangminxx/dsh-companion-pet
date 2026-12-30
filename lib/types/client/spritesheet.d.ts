@@ -34,10 +34,19 @@ export interface FramePlan {
     loopStart: number | null;
 }
 export declare function animFrames(def: PetDefinitionView, animation: PetAnimation): SpriteFrame[];
+/** Average gap between blinks while the pet waits (open-eye frames loop in between). */
+export declare const WAITING_BLINK_INTERVAL_MS = 5000;
+/**
+ * Waiting-state plan for pets whose waiting animation has closed-eye frames:
+ * stay in the waiting pose, loop the open-eye frames and play the blink frames
+ * roughly every WAITING_BLINK_INTERVAL_MS instead of falling back to idle.
+ */
+export declare function buildWaitingBlinkPlan(def: PetDefinitionView): FramePlan | null;
 /**
  * Codex v2 `b()` playback plan:
  *  - paused: [anim[0]], no loop
  *  - state idle: idleSlow looped
+ *  - state waiting: occasional-blink loop when the pet has waiting blink frames
  *  - loop=true: the animation looped
  *  - otherwise: anim x3 then idleSlow looped
  */

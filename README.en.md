@@ -12,7 +12,7 @@ Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI 
 
 ## Features
 
-- **Session-aware**: automatically switches animation and bubble for thinking, waiting, tool calls, review, done and failed phases; hovering the pet triggers the jumping pose.
+- **Session-aware**: automatically switches animation and bubble for thinking, waiting, tool calls, review, done and failed phases; hovering the pet triggers the jumping pose; while waiting the pet holds the waiting pose and blinks occasionally.
 - **Live thinking display**: while the model thinks, the bubble above the pet shows the session title and streams the model's reasoning text in real time.
 - **Inline approvals**: when approval is required, Agree / Reject buttons appear directly below the pet, so you can approve or reject on the pet without switching back to the DeepSeek Harness page.
 - **10 built-in pets**: the nine original Codex companions plus Dounai, switchable in settings; the pet can be dragged, resized, hidden and summoned.
