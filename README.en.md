@@ -10,6 +10,14 @@ A DeepSeek Harness (DSH) desktop-pet plugin: a floating companion inside the DSH
 
 Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI components (slots, cards or panels, constrained by the interface layout) — the companion here is an independent top-level floating layer **above the DSH application layer**: it does not occupy layout, can be dragged, resized, hidden and summoned freely, and reacts to session activity in real time with animations and bubbles.
 
+## Features
+
+- **Session-aware**: automatically switches animation and bubble for thinking, waiting, tool calls, review, done and failed phases; hovering the pet triggers the jumping pose.
+- **Live thinking display**: while the model thinks, the bubble above the pet shows the session title and streams the model's reasoning text in real time.
+- **Inline approvals**: when approval is required, Agree / Reject buttons appear directly below the pet, so you can approve or reject on the pet without switching back to the DeepSeek Harness page.
+- **10 built-in pets**: the nine original Codex companions plus Dounai, switchable in settings; the pet can be dragged, resized, hidden and summoned.
+- **Click interaction**: click the pet to pat it and raise affinity.
+
 ## What is in this package
 
 - Host half (`lib/index.js`): `PetService`, session-event projection, the `/api/companion-pet/*` HTTP API, and static assets under `/companion-pet-assets/*`.
