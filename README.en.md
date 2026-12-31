@@ -6,6 +6,10 @@ Inspired by the Codex companion.
 
 A DeepSeek Harness (DSH) desktop-pet plugin: the companion reacts to session activity with sprite animations and bubbles. In DSH Desktop it appears in its own transparent always-on-top window **above other applications** and stays visible when DSH is minimized.
 
+![Idle animation preview of Dounai](./assets/codex-pets/previews/dounai-spritesheet-preview-v1.7.png)
+
+*Idle animation preview of Dounai, one of the built-in pets (8 frames).*
+
 ## Positioning
 
 Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI components (slots, cards or panels, constrained by the interface layout) — the companion here launches its own **cross-application floating window** (a separate Electron process) on DSH Desktop: it does not occupy the DSH layout and remains the topmost transparent window even when DSH is minimized or covered by other apps. On web / headless hosts it keeps the inline top-level overlay. Both forms can be dragged, resized, hidden and summoned freely, and react to session activity in real time with animations and bubbles.
@@ -26,6 +30,74 @@ Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI 
 - Desktop shell (`shell/` + `src/shell-supervisor.ts`): a separate Electron process; on Windows x64 the runtime is downloaded, verified and installed on first use into `$DSH_HOME/companion-pet-shell/win32-x64/`.
 - Built-in pets: the nine original Codex companions (`assets/codex-pets/`, byte-identical copies of the Codex desktop spritesheets; see that directory's `README.md`) plus **Dounai** (`dounai`, the 10th built-in pet, using the V1.7 atlas `dounai-spritesheet-v1.7.png`; the `running-right` / `running-left` rows used during the command (`tool`) phase now carry the V1.7 walking frames, with head-turn look frames enabled).
 
+## Requirements
+
+- DeepSeek Harness `>=0.3.0-rc.2`
+- Node.js `^24.22.3 || >=26.13.1` (same as DSH)
+- Desktop overlay on Windows DSH Desktop: the first enable downloads the Electron runtime (network required), or place it in advance following "Offline/manual install" below
+- Building from source requires pnpm
+
+## Installation
+
+Install into the profile used to start DSH:
+
+```sh
+# From GitHub (append #<commit> to the repo URL to pin a revision)
+dsh plugin --profile <profile> add github:huangminxx/dsh-companion-pet
+
+# From a local directory (run from the directory above the repo)
+dsh plugin --profile <profile> add ./dsh-companion-pet
+```
+
+Restart DSH and confirm the plugin is enabled under Plugins → Installed. Settings → Companion pet lets you switch pets, display mode (auto / desktop / inline / both) and overlay opacity. On Windows DSH Desktop the first enable prepares the desktop shell automatically (network required).
+
+## Data and privacy
+
+- The plugin sends no telemetry, calls no LLM service and writes no session content to disk. Pet state and thinking-bubble text are projected in real time from DSH session events and `agent/assistant-stream` and are used for rendering only, in memory.
+- Local data:
+  - `$DSH_HOME/companion-pet.json`: settings, pet names, affinity, etc. (written to a temp file and atomically swapped in with `rename`)
+  - `$DSH_HOME/companion-pet-shell/`: the desktop shell's Electron runtime and a copy of `shell/` (only after the desktop shell is enabled)
+  - `$DSH_HOME/companion-pet-shell-data/`: Electron user data of the desktop shell (only after the desktop shell is enabled)
+- Network: apart from downloading the Electron 45.8.3 win32-x64 runtime from npmmirror (preferred) or GitHub (fallback) when the desktop shell is first prepared, the plugin makes no external network requests; the download is verified against a fixed SHA-256.
+- API: all endpoints are registered on DSH's own web server under `/api/companion-pet/*` and `/companion-pet-assets/*`, using the default `webServer` admission (an authenticated DSH session is required; no extra port is opened).
+- Approval relay: pending approval titles and tool names are exchanged only between the local browser and the plugin's Host process over those endpoints (long-polling); nothing is sent externally.
+- After the plugin is disabled or uninstalled it stops listening for new events; existing local files remain. See the FAQ for how to delete them.
+
+## Assets and licensing
+
+- **Dounai**: an original character of this project (designed by the designer); its atlas, preview and metadata live under `assets/codex-pets/` and are provided under the MIT license.
+- **The nine original Codex pets** (`codex`, `dewey`, `fireball`, `hoots`, `rocky`, `seedy`, `stacky`, `bsod`, `null-signal`): their spritesheets are byte-identical copies of `webview/assets/*.webp` from the OpenAI Codex desktop app, and copyright belongs to OpenAI. They are bundled here only as a 1:1 recreation for local personal / learning use; **before distributing externally (public repo, npm package, redistributed builds, etc.), confirm the license yourself or remove / replace these assets**. See [`assets/codex-pets/SOURCE.en.md`](./assets/codex-pets/SOURCE.en.md) and [`assets/codex-pets/README.en.md`](./assets/codex-pets/README.en.md) for the source version and file hashes.
+- To avoid distributing these assets, delete the corresponding entries and files under `assets/codex-pets/` and update `assets/codex-pets/codex-pets.json` accordingly (keep at least one pet).
+
+## FAQ
+
+### I don't see the pet after installing
+
+- Make sure it was installed into the profile used to start the web / desktop UI, and check it is enabled under Plugins → Installed;
+- Restart DSH and refresh the page;
+- Check Settings → Companion pet: the pet may be hidden, or the display mode may not match the current host (desktop overlay requires DSH Desktop and a ready shell runtime — see the status in settings);
+- Make sure DSH satisfies `>=0.3.0-rc.2`.
+
+### The desktop overlay window does not appear
+
+- The desktop overlay is supported on DSH Desktop only, and automatic runtime preparation currently targets Windows x64 only;
+- The first enable downloads the Electron runtime (~158 MB); if it fails, the plugin falls back to the inline pet and shows the error in settings — use Retry / restart shell;
+- Without network, place the runtime in advance using "Offline/manual install";
+- On macOS / Linux you need to place an Electron runtime for that platform yourself.
+
+### Why are there no approval buttons?
+
+- The Agree / Reject buttons appear below the pet only while an approval is pending; pending items are synced from the DSH client to the plugin;
+- With the desktop overlay, the DSH client process must keep running (the shell exits when DSH quits completely); the inline pet has no such limitation.
+
+### How do I change the pet or adjust its position / size?
+
+- Switch built-in pets, display mode and opacity under Settings → Companion pet; drag the pet to move it.
+
+### How do I delete local data?
+
+- Quit DSH, then delete `$DSH_HOME/companion-pet.json` (settings and affinity), `$DSH_HOME/companion-pet-shell/` (Electron runtime and shell copy) and `$DSH_HOME/companion-pet-shell-data/` (the shell's Electron user data); they are recreated on the next start. The default `$DSH_HOME` is `~/.dsh`.
+
 ## Development
 
 ```sh
@@ -37,6 +109,8 @@ pnpm check:dist
 ```
 
 Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin_manager` `install_bundle` with this directory's absolute path). On Windows DSH Desktop the first enable prepares the desktop shell (Electron runtime download requires network).
+
+Questions and suggestions are welcome via [Issues](https://github.com/huangminxx/dsh-companion-pet/issues); please run `pnpm typecheck && pnpm test` before opening a PR.
 
 ## API
 
@@ -74,11 +148,19 @@ While the model is in the `thinking` phase, `state.thinking` carries the live `r
 
 ## Environment notes (DSH 0.3.0-rc.2 web profile)
 
-This build follows the implementation document and adapts four findings from the running 0.3.0-rc.2 installation:
+This build adapts to the following findings from the running 0.3.0-rc.2 installation:
 
 1. DSH 0.3.0-rc.2 has no `activity/status` SessionEvent. State transitions are projected from the official session events (`turn/start`, `step/start`, `assistant/message`, `tool/call`, `tool/result`, `turn/end`) and the live `agent/assistant-stream`; the legacy `activity/status` input is still accepted defensively.
-2. The web deployment runs with `--host 192.168.1.4` and requests come from the LAN address, so a hand-written loopback-only check would 403 the page's own fetches. Routes instead use DSH `webServer` auth and the Connection trusted-host admission (no custom loopback check).
+2. A web deployment may be reachable over the LAN (for example started with `--host <lan-address>`) and requests come from the LAN address, so a hand-written loopback-only check would 403 the page's own fetches. Routes instead use DSH `webServer` auth and the Connection trusted-host admission (no custom loopback check).
 3. `webUiExtensions` does not exist in 0.3.0-rc.2 here; the settings page is registered on the `settings.section` slot.
-4. This deployment serves the Web GUI under a path prefix (`https://<host>/app/fn-deepseek-harness/`), so client URLs are resolved against `document.baseURI` (`src/client/urls.ts`) rather than origin-root absolute paths — otherwise spritesheet requests 404.
+4. When the Web GUI is served under a path prefix (for example a reverse-proxy subpath), client URLs are resolved against `document.baseURI` (`src/client/urls.ts`) rather than origin-root absolute paths — otherwise spritesheet requests 404.
 
-The desktop floating-shell part (implementation document §14) is now implemented: a Host-side `ShellSupervisor` plus a bundled Electron shell; on Windows x64 the Electron runtime is downloaded on first use. Shell rendering, protocol and the approval bridge were verified with Linux Electron; Windows transparency/topmost/click-through/focus behaviour still needs final verification on a real Windows DSH Desktop.
+The desktop floating shell is implemented: a Host-side `ShellSupervisor` plus a bundled Electron shell; on Windows x64 the Electron runtime is downloaded on first use. Shell rendering, protocol and the approval bridge were verified with Linux Electron; Windows transparency/topmost/click-through/focus behaviour still needs final verification on a real Windows DSH Desktop.
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md).
+
+## License
+
+Code and original assets are released under the MIT license, see [LICENSE](./LICENSE); the bundled nine original Codex pets are copyright OpenAI — read [Assets and licensing](#assets-and-licensing) before distributing.
