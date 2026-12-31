@@ -3,7 +3,7 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSyn
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import extractZip from 'extract-zip'
+import { extractZipSafely } from './zip-extract.js'
 
 /**
  * Electron runtime downloaded on first use for the desktop floating shell.
@@ -12,6 +12,7 @@ import extractZip from 'extract-zip'
  */
 export const SHELL_ELECTRON_VERSION = '45.8.3'
 export const SHELL_RUNTIME_MARKER = '.companion-pet-shell-runtime.json'
+const DOWNLOAD_IDLE_TIMEOUT_MS = 120_000
 
 interface ElectronTarget {
   file: string
@@ -101,17 +102,26 @@ export async function sha256File(file: string): Promise<string> {
 }
 
 async function downloadToFile(url: string, dest: string, onProgress?: (fraction: number) => void): Promise<void> {
-  const res = await fetch(url, { redirect: 'follow' })
-  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
-  const total = Number(res.headers.get('content-length') ?? 0)
   const part = `${dest}.part`
   const out = createWriteStream(part)
   let received = 0
   let writeError: unknown
+  const controller = new AbortController()
+  let idleTimer: NodeJS.Timeout | undefined
+  const armIdleTimer = (): void => {
+    if (idleTimer !== undefined) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => controller.abort(), DOWNLOAD_IDLE_TIMEOUT_MS)
+    idleTimer.unref?.()
+  }
   out.on('error', (err) => { writeError = err })
   try {
+    armIdleTimer()
+    const res = await fetch(url, { redirect: 'follow', signal: controller.signal })
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
+    const total = Number(res.headers.get('content-length') ?? 0)
     const body = Readable.fromWeb(res.body as any)
     for await (const chunk of body) {
+      armIdleTimer()
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
       received += buf.length
       if (writeError) throw writeError
@@ -125,9 +135,37 @@ async function downloadToFile(url: string, dest: string, onProgress?: (fraction:
     if (writeError) throw writeError
     await rename(part, dest)
   } catch (err) {
+    if (idleTimer !== undefined) clearTimeout(idleTimer)
     out.destroy()
     await rm(part, { force: true }).catch(() => {})
+    if (controller.signal.aborted) {
+      throw new Error(`下载 Electron 运行时超时（${Math.round(DOWNLOAD_IDLE_TIMEOUT_MS / 1000)} 秒无数据）`)
+    }
     throw err
+  } finally {
+    if (idleTimer !== undefined) clearTimeout(idleTimer)
+  }
+}
+
+/**
+ * Remove Electron's bundled `.asar` apps safely.
+ *
+ * Under Electron, fs operations on paths ending in `.asar` are intercepted by
+ * its asar layer. Disable that layer for this synchronous cleanup only, so a
+ * stale archive cannot wedge installation. Nothing else can interleave while
+ * the event loop is blocked, and the previous value is always restored.
+ */
+function removeElectronAsarBundles(runtimeDir: string): void {
+  const target = process as NodeJS.Process & { noAsar?: boolean }
+  const previous = target.noAsar
+  target.noAsar = true
+  try {
+    for (const relative of ['resources/app.asar', 'resources/default_app.asar']) {
+      try { rmSync(path.join(runtimeDir, relative), { force: true }) } catch { /* best effort */ }
+    }
+  } finally {
+    if (previous === undefined) delete target.noAsar
+    else target.noAsar = previous
   }
 }
 
@@ -156,7 +194,7 @@ export async function ensureShellRuntime(options: EnsureShellRuntimeOptions): Pr
   const appDir = path.join(runtimeDir, 'resources', 'app')
   const markerPath = path.join(runtimeDir, SHELL_RUNTIME_MARKER)
   const appHash = hashShellSource(options.shellSourceDir)
-  const extract = options.extractImpl ?? ((zipPath: string, dir: string) => extractZip(zipPath, { dir }))
+  const extract = options.extractImpl ?? ((zipPath: string, dir: string) => extractZipSafely(zipPath, { dir }))
   let installed = false
 
   mkdirSync(shellRoot, { recursive: true })
@@ -194,9 +232,16 @@ export async function ensureShellRuntime(options: EnsureShellRuntimeOptions): Pr
       }
     }
     options.onProgress?.({ phase: 'extracting' })
+    removeElectronAsarBundles(runtimeDir)
     rmSync(runtimeDir, { recursive: true, force: true })
     mkdirSync(runtimeDir, { recursive: true })
-    await extract(zipPath, runtimeDir)
+    try {
+      await extract(zipPath, runtimeDir)
+    } catch (err) {
+      removeElectronAsarBundles(runtimeDir)
+      try { rmSync(runtimeDir, { recursive: true, force: true }) } catch { /* keep the original error */ }
+      throw new Error(`解压 Electron 运行时失败：${err instanceof Error ? err.message : String(err)}`)
+    }
     const originalExe = path.join(runtimeDir, platform === 'win32' ? 'electron.exe' : 'electron')
     if (!existsSync(originalExe)) throw new Error('Electron 运行时解压后缺少可执行文件')
     renameSync(originalExe, exePath)
@@ -218,11 +263,8 @@ export async function ensureShellRuntime(options: EnsureShellRuntimeOptions): Pr
       mkdirSync(path.dirname(dest), { recursive: true })
       writeFileSync(dest, readFileSync(path.join(options.shellSourceDir, rel)))
     }
-    // Make sure Electron loads resources/app instead of the default app.
-    for (const unwanted of ['resources/app.asar', 'resources/default_app.asar']) {
-      const target = path.join(runtimeDir, unwanted)
-      if (existsSync(target)) rmSync(target, { force: true })
-    }
+    // Make sure Electron loads resources/app instead of a bundled asar app.
+    removeElectronAsarBundles(runtimeDir)
     installed = true
   }
 

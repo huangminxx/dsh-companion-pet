@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-Source of the first 9 pets: Codex desktop `webview.asar` → `webview/assets/*.webp` (`OpenAI.Codex 26.1218.14179.0 x64`), extracted 2026-12-29. All WebP files are **byte-identical copies** — no re-compression, resizing or transcoding (VP8L lossless). The 10th pet, Dounai, uses the designer-provided V1.4 atlas and metadata.
+Source of the first 9 pets: Codex desktop `webview.asar` → `webview/assets/*.webp` (`OpenAI.Codex 26.1218.14179.0 x64`), extracted 2026-12-29. All WebP files are **byte-identical copies** — no re-compression, resizing or transcoding (VP8L lossless). The 10th pet, Dounai, uses the designer-provided V1.7 atlas and metadata.
 
 ## Contents
 
@@ -11,7 +11,7 @@ Source of the first 9 pets: Codex desktop `webview.asar` → `webview/assets/*.w
 | `codex-pets.json` | Machine-readable manifest: metadata for 10 pets (id / displayName / description), files, sizes, SHA-256, atlas geometry, per-frame durations of the 9 animations, `idleSlow`, playback rules, look-direction follow, status mapping |
 | `spritesheets/` | 10 full v2 atlases: 1536×2288, 8 columns × 11 rows, 192×208 cells (first 9 `.webp`, Dounai `.png`) |
 | `previews/` | 10 thumbnail preview strips: 1536×208, a pixel-identical crop of row 0 (idle row) of each full atlas (8 columns; idle uses columns 0–5, column 6 duplicates frame 0, column 7 is transparent) |
-| `dounai-spritesheet-v1.4.json` | Original Dounai V1.4 manifest (geometry / frame counts / durations / `lookMode: "head-turn"`) |
+| `dounai-spritesheet-v1.7.json` | Original Dounai V1.7 manifest (geometry / frame counts / durations / `lookMode: "head-turn"`) |
 
 ## The 10 pets (selector order)
 
@@ -32,9 +32,10 @@ Source of the first 9 pets: Codex desktop `webview.asar` → `webview/assets/*.w
 
 ## The 10th pet: Dounai
 
-Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spritesheet-v1.4.png` (1536×2288), `dounai-spritesheet-preview-v1.4.png` and `dounai-spritesheet-v1.4.json`.
+Dounai uses the designer-provided **V1.7** atlas and metadata: `dounai-spritesheet-v1.7.png` (1536×2288), `dounai-spritesheet-preview-v1.7.png` and `dounai-spritesheet-v1.7.json`.
 
-- Rows 0–8 are the 9 state animations (same as designer V1.2, no duplicate adjacent frames).
+- Rows 1–2 (atlas slots `running-right` / `running-left`) are the designer's V1.7 8-frame walking animation; every other row is pixel-identical to V1.4. The host can override the per-frame durations for these rows on the Dounai entry via `animationDurationsMs` in `codex-pets.json` (v1.7: `[160,140,130,120,120,160,150,140]`), while other pets keep the global default durations.
+- The legacy V1.4 atlas / preview / manifest remain in the directory only so pages already open before an upgrade (still requesting the old URLs) keep working; `codex-pets.json` references only V1.7 and mixes no old assets.
 - Rows 9–10 are the 16-direction head-turn look frames (`lookMode: "head-turn"`, `dir 0 = up`, clockwise in 22.5° steps): the body stays still and only the head turns toward the pointer.
 - The idle blink frames (1 and 2) have their closed-eye duration halved at the product's request: 330ms each instead of 660ms, via Dounai's `idleSlowDurationsMs` override in `codex-pets.json`.
 - The designer's waiting row (row 6) contained two tails: the big upright tail behind the body plus a curled tail in front. `scripts/prepare-dounai.mjs` removes the upright tail pixels and keeps the curled front tail only (≈35k pixels across the six frames);
@@ -57,7 +58,7 @@ Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spriteshe
 | Stacky | `stacky-spritesheet-v6.04c610be72.webp` | 1453062 | `58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a` |
 | BSOD | `bsod-spritesheet-v5.6810cf2a22.webp` | 1419844 | `2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8` |
 | Null Signal | `null-signal-spritesheet-v7.3639c7a2de.webp` | 1042730 | `bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c` |
-| Dounai | `dounai-spritesheet-v1.4.png` | 1363377 | `680ab0a2b56cc6c7d8192d92024979f9edd972c39b6de43f157af4b971ec1a23` |
+| Dounai | `dounai-spritesheet-v1.7.png` | 1864471 | `8938ab709dc4714bc85b88cb9b11fe2d9d9477fe431db83a8482d0c9b2cb4af7` |
 
 ### Preview strips `previews/`
 
@@ -72,7 +73,7 @@ Dounai uses the designer-provided **V1.4** atlas and metadata: `dounai-spriteshe
 | Stacky | `stacky-spritesheet-v6.67f6d29eef.webp` | 123782 | `bd2c4c286a89cef41d53cff69c7f1e776ec6c2e0d641fa49c2d9849101f67b28` |
 | BSOD | `bsod-spritesheet-v5.19b749cde9.webp` | 115202 | `4e7de9149a62c68e3ece5f2dbfa851165db34f000fbc8d3dc5797e37d26fb1fb` |
 | Null Signal | `null-signal-spritesheet-v7.2f18d7123c.webp` | 82078 | `6b93fe4fabaab886246c7c09469f9bba0783974e964f6cd546b47bcc72404471` |
-| Dounai | `dounai-spritesheet-preview-v1.4.png` | 119525 | `88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e` |
+| Dounai | `dounai-spritesheet-preview-v1.7.png` | 119525 | `88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e` |
 
 ## Verification
 
@@ -97,4 +98,4 @@ Get-ChildItem -Recurse -Include *.webp,*.png | ForEach-Object { "{0}  {1}" -f (G
 ## Source and license
 
 - The first 9 asset sets were extracted from OpenAI's Codex desktop app (`webview.asar`, files under `webview/assets/`); copyright belongs to OpenAI. This pack is a 1:1 recreation for local personal / learning use only; confirm authorization or replace the assets before distributing the plugin publicly.
-- Dounai is an original character for this project (designer V1.4 handoff); see `SOURCE.md`.
+- Dounai is an original character for this project (designer V1.7 handoff); see `SOURCE.md`.

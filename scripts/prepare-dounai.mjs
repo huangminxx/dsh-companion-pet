@@ -1,14 +1,15 @@
-// Build the shipped Dounai atlas from the designer's V1.4 handoff.
+// Build the shipped Dounai atlas from the designer's V1.7 handoff.
 //
-// The designer's V1.4 look frames (rows 9-10) were generated from
+// The designer's V1.4+ look frames (rows 9-10) were generated from
 // `frames/idle/idle-00.png`, while the atlas' idle cell (row 0, col 0) was
-// composed separately and has cleaner anti-aliased edges. Copying the V1.4
+// composed separately and has cleaner anti-aliased edges. Copying the V1.7
 // atlas verbatim therefore makes the body's silhouette fringe differ slightly
 // whenever the look frame replaces the idle animation. To keep the body
 // pixel-identical to the displayed idle cell (and only the head turning), this
 // script keeps the designer's head changes (pixels where a look frame differs
 // from `frames/idle/idle-00.png`) and fills every other pixel from the atlas'
-// own idle cell. Rows 0-8 are copied byte-for-byte from the V1.4 atlas.
+// own idle cell. Rows 0, 3-8 (and the look rows 9-10) come from the V1.7 atlas; rows 1-2
+// are the V1.7 walking frames (running-right / running-left slots).
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -93,7 +94,7 @@ function cleanWaitingTails(buf, width) {
 }
 
 async function main() {
-  const atlas = await readRgba(path.join(DOCS, 'dounai-spritesheet-v1.4.png'))
+  const atlas = await readRgba(path.join(DOCS, 'dounai-spritesheet-v1.7.png'))
   const framesIdle = await readRgba(path.join(DOCS, 'frames', 'idle', 'idle-00.png'))
   if (atlas.width !== CW * COLS || atlas.height !== CH * ROWS) throw new Error('unexpected atlas size')
   if (framesIdle.width !== CW || framesIdle.height !== CH) throw new Error('unexpected idle frame size')
@@ -183,13 +184,13 @@ async function main() {
 
   // The preview is the designer's preview (= row 0 of the atlas), copied
   // byte-for-byte (rows 0-8 are unchanged from the designer atlas).
-  const previewPng = await readFile(path.join(DOCS, 'dounai-spritesheet-preview-v1.4.png'))
+  const previewPng = await readFile(path.join(DOCS, 'dounai-spritesheet-preview-v1.7.png'))
 
   await mkdir(path.join(OUT, 'spritesheets'), { recursive: true })
   await mkdir(path.join(OUT, 'previews'), { recursive: true })
-  await writeFile(path.join(OUT, 'spritesheets', 'dounai-spritesheet-v1.4.png'), png)
-  await writeFile(path.join(OUT, 'previews', 'dounai-spritesheet-preview-v1.4.png'), previewPng)
-  await writeFile(path.join(OUT, 'dounai-spritesheet-v1.4.json'), await readFile(path.join(DOCS, 'dounai-spritesheet-v1.4.json')))
+  await writeFile(path.join(OUT, 'spritesheets', 'dounai-spritesheet-v1.7.png'), png)
+  await writeFile(path.join(OUT, 'previews', 'dounai-spritesheet-preview-v1.7.png'), previewPng)
+  await writeFile(path.join(OUT, 'dounai-spritesheet-v1.7.json'), await readFile(path.join(DOCS, 'dounai-spritesheet-v1.7.json')))
 
   const sheetBytes = png.length
   const previewBytes = previewPng.length
@@ -197,16 +198,23 @@ async function main() {
   const json = JSON.parse(await readFile(jsonPath, 'utf8'))
   const pet = json.pets.find((p) => p.id === 'dounai')
   if (!pet) throw new Error('dounai entry missing in codex-pets.json')
-  pet.spritesheet = 'spritesheets/dounai-spritesheet-v1.4.png'
+  pet.spritesheet = 'spritesheets/dounai-spritesheet-v1.7.png'
   pet.spritesheetBytes = sheetBytes
   pet.spritesheetSha256 = hash(png)
-  pet.preview = 'previews/dounai-spritesheet-preview-v1.4.png'
+  pet.preview = 'previews/dounai-spritesheet-preview-v1.7.png'
   pet.previewBytes = previewBytes
   pet.previewSha256 = hash(previewPng)
-  pet.source = 'docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell and waiting row upright tail removed by scripts/prepare-dounai.mjs'
-  pet.metadata = 'dounai-spritesheet-v1.4.json'
+  pet.source = 'docs/pet10-dounai designer V1.7 atlas/metadata; rows 1-2 are the V1.7 walking frames; look rows 9-10 body-locked to the idle cell and waiting row upright tail removed by scripts/prepare-dounai.mjs'
+  pet.metadata = 'dounai-spritesheet-v1.7.json'
   pet.lookMode = 'head-turn'
-  pet.lookModeNote = 'V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.'
+  pet.lookModeNote = 'V1.4+ head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.'
+  // The designer's V1.7 walking cadence is per-frame variable; carry the
+  // running-right / running-left durations over as pet-level overrides.
+  const manifest = JSON.parse(await readFile(path.join(DOCS, 'dounai-spritesheet-v1.7.json'), 'utf8'))
+  pet.animationDurationsMs = {
+    'running-right': [...manifest.animations['running-right'].durationsMs],
+    'running-left': [...manifest.animations['running-left'].durationsMs],
+  }
   await writeFile(jsonPath, JSON.stringify(json, null, 2) + '\n')
 
   console.log(JSON.stringify({

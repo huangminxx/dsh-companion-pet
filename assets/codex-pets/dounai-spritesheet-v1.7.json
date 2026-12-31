@@ -1,0 +1,202 @@
+{
+  "id": "dounai",
+  "displayName": "Dounai",
+  "petIndex": 10,
+  "spriteVersionNumber": 2,
+  "spriteRowCount": 11,
+  "columns": 8,
+  "cellWidth": 192,
+  "cellHeight": 208,
+  "width": 1536,
+  "height": 2288,
+  "requiredFramesByRow": [
+    6,
+    8,
+    8,
+    4,
+    5,
+    8,
+    6,
+    6,
+    6,
+    8,
+    8
+  ],
+  "rowNames": [
+    "idle",
+    "running-right",
+    "running-left",
+    "waving",
+    "jumping",
+    "failed",
+    "waiting",
+    "running",
+    "review",
+    "look-direction-row-1",
+    "look-direction-row-2"
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frameCount": 6,
+      "durationsMs": [
+        280,
+        110,
+        110,
+        140,
+        140,
+        320
+      ]
+    },
+    "running-right": {
+      "row": 1,
+      "frameCount": 8,
+      "durationsMs": [
+        160,
+        140,
+        130,
+        120,
+        120,
+        160,
+        150,
+        140
+      ]
+    },
+    "running-left": {
+      "row": 2,
+      "frameCount": 8,
+      "durationsMs": [
+        160,
+        140,
+        130,
+        120,
+        120,
+        160,
+        150,
+        140
+      ]
+    },
+    "waving": {
+      "row": 3,
+      "frameCount": 4,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        280
+      ]
+    },
+    "jumping": {
+      "row": 4,
+      "frameCount": 5,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        280
+      ]
+    },
+    "failed": {
+      "row": 5,
+      "frameCount": 8,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        240
+      ]
+    },
+    "waiting": {
+      "row": 6,
+      "frameCount": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        260
+      ]
+    },
+    "running": {
+      "row": 7,
+      "frameCount": 6,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ]
+    },
+    "review": {
+      "row": 8,
+      "frameCount": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        280
+      ]
+    }
+  },
+  "idleSlow": {
+    "multiplier": 6,
+    "durationsMs": [
+      1680,
+      660,
+      660,
+      840,
+      840,
+      1920
+    ],
+    "note": "Codex b(): 'idle' state plays idleSlow looped; every other state plays its animation 3 times, then continues with idleSlow looped."
+  },
+  "playback": {
+    "paused": "frames=[anim[0]], loopStartIndex=null",
+    "stateIdle": "frames=idleSlow, loopStartIndex=0",
+    "loopFlagTrue": "frames=[anim], loopStartIndex=0",
+    "default": "frames=[anim, anim, anim, ...idleSlow], loopStartIndex=3*len(anim)"
+  },
+  "look": {
+    "enabled": true,
+    "rows": [
+      9,
+      10
+    ],
+    "columnsPerRow": 8,
+    "directionCount": 16,
+    "stepDegrees": 22.5,
+    "zeroDegrees": "up",
+    "activeStates": [
+      "idle",
+      "running",
+      "waving"
+    ],
+    "formula": "dx=x-(left+width/2); dy=y-(top+height/2); if hypot(dx,dy)<=1 -> null; a=(atan2(dx,-dy)*180/pi+360)%360; dir=round(a/22.5)%16; row=9+floor(dir/8); col=dir%8; frameDurationMs=0"
+  },
+  "statusToState": {
+    "first-awake": "waving",
+    "isLoading": "running",
+    "warning": "waiting",
+    "danger": "failed",
+    "success": "review",
+    "info": "idle",
+    "none": "idle"
+  },
+  "hoverState": "jumping",
+  "files": {
+    "spritesheet": "dounai-spritesheet-v1.7.png",
+    "preview": "dounai-spritesheet-preview-v1.7.png"
+  },
+  "notes": "v1.7 = v1.6 with rows 1-2 (running-right / running-left) re-edited for a softer, more continuous short-legged walk; rows 0 and 3-10 are pixel-identical to v1.6. What was stiff in v1.6: the near-side forepaw went from tucked (frame 02) straight to planted far forward (frame 03) with no in-between, the old landing frame dropped the whole body ~8-10 px, and every frame used the same 140 ms. v1.7 adds AI-redrawn in-between swing poses from the same approved short-legged Dounai (qwen-image-3.0-pro edits referenced on the final v1.6 poses), normalised to the same eye-to-foot height and ground line y=194. New cycle: 00 far-side forepaw has just landed forward, body upright and settled -> 01 near-side hind paw lifts and swings forward -> 02 near-side forepaw lifts, bent and tucked under the chest -> 03 near-side forepaw swings forward in mid-air (new in-between) -> 04 near-side forepaw extended forward, hovering just above the ground, about to land (new in-between) -> 05 near-side forepaw plants forward, weight accepted -> 06 far-side forepaw lifts, curled in front of the chest -> 07 far-side forepaw reaches forward in the air -> loop to 00 where it plants. The forelegs now alternate as two smooth arcs: near side tuck -> forward swing -> reach -> plant, far side lift -> reach -> plant, with a visible hind-paw lift at 01. Iris height after ground alignment is 95,95,95,95,95,90,96,92 px for frames 00-07: within 90-96 px, a 6 px spread (v1.6 was 90-100 px, 10 px spread), so the body stays level and there is no heavy bounce. running-left is an exact per-frame horizontal mirror. Tail in every frame remains the big thick fluffy upright plume with a rounded cream-white tip standing straight up, no hook or curl. durationsMs for rows 1-2 changed from [140 x8] to [160,140,130,120,120,160,150,140] (1120 ms per loop, unchanged loop length): the two paw-contact frames hold longer (160 ms) while the swing passes faster (120-140 ms), giving eased weight shifts; hosts that hardcode the official timing still play all 8 frames correctly. Row names, animation keys and frame counts stay unchanged for host compatibility - the slot is still named running-right / running-left, the pictures are the walk. History: v1.6 = v1.5 with rows 1-2 (running-right / running-left) replaced by an 8-frame WALK cycle of Dounai as a short-legged Munchkin cat: stubby legs, low belly, round body; tail is a big thick fluffy upright plume with a rounded cream-white tip that stands up straight (no hook, no curled tip). Rows 0 and 3-10 are pixel-identical to v1.5. Row names, animation keys and frame counts (8) are unchanged for host compatibility - the slot is still named running-right / running-left, but the pictures are now a walk. All 8 frames are distinct AI-redrawn poses generated from the same approved standing reference (thick upright tail included), then eye-normalised, ground-aligned to bottom y=194 in the 192x208 cell. Unlike a whole-body slide, the limbs change pose on every frame; the head height follows the gait within iris-y 90-100 px. Cycle (facing right): 00 far-front paw stretches forward to touch down (lowest body) -> 01 near-hind paw lifts -> 02 near-front paw tucks up off the ground -> 03 near-front paw reaches far forward and plants (widest stride) -> 04 all four paws settle, weight moves forward -> 05 far-front paw lifts off -> 06 far-front paw swings up, curled -> 07 far-front paw reaches forward in the air -> loop to 00 where it lands. running-left is an exact per-frame horizontal mirror of running-right. durationsMs for rows 1-2 changed from [110 x8] (880 ms gallop) to [140 x8] (1120 ms walk); if the host hardcodes the official timing table the frames still play correctly, only at a different tempo. History: v1.5 = v1.4 with rows 1-2 (running-right / running-left) rebuilt as a real 8-phase gallop cycle; all other rows (0, 3-10) are pixel-identical to v1.4. Each of the 8 frames is a distinct pose generated for Dounai (same orange tabby, white ruff/paws, amber eye, pixel style), eye-anchored to the same point (so the head stays steady like a real running cat) with a small 0-2px body bob; cycle: 0 rear-leg plant / front reaching up -> 1 hind-leg push-off -> 2 rising leap -> 3 full airborne stretch -> 4 forelegs reach down to land -> 5 low compression -> 6 spring / gather -> 7 arched back, hind legs tucked -> loop. running-left is an exact per-frame horizontal mirror of running-right. durationsMs for rows 1-2 changed from [120 x7, 220] to [110 x8] (880 ms loop) for an even gallop rhythm; if the host hardcodes the official timing table the frames still play correctly (1060 ms loop). History: v1.4 = v1.2 rows 0-8 unchanged + rows 9-10 rebuilt head-turn look frames. Body (torso, paws, legs, neck ruff) and tail stay identical to idle frame 0; only the head (ears, eyes, nose, whiskers, cheek fluff) turns toward the pointer. The head layer rotates/translates about the neck centre (500,600) and its displacement fades smoothly to zero across a 190px band below the neck, so the ruff stretches into the body without any seam. Up / right / down tilts (dir 0-8) use this smooth local warp. Left tilts (dir 9-15) are rebuilt as a two-layer composite: the rigidly rotated head layer is drawn over a clean backing plate (transparent in the ear-tail gap, tail-interior continuation where the tail passes behind the neck), and the tail with its dark outline stays in front, pixel-identical to idle frame 0. This removes the ghost remnants of the old ear contour that were left beside the tail in v1.3. dir 0 = up (head raised), 4 = right (tilt right 15 deg), 8 = down (head lowered, not upside-down), 12 = left (tilt left ~11 deg); 22.5 deg per step.",
+  "lookMode": "head-turn"
+}

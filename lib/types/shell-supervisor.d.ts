@@ -56,6 +56,10 @@ export declare class ShellSupervisor {
     private runtime;
     private approvals;
     private pendingAnswers;
+    private ipcServer;
+    private ipcSocket;
+    private ipcPath;
+    private pendingIpcWrites;
     constructor(options: ShellSupervisorOptions);
     static detectDesktopHost(platform: NodeJS.Platform, env?: NodeJS.ProcessEnv): boolean;
     status(): PetShellStatus;
@@ -80,6 +84,13 @@ export declare class ShellSupervisor {
     private startShell;
     private attachChild;
     private attachDecoders;
+    private openIpc;
+    private onIpcConnection;
+    private writeIpc;
+    private endIpc;
+    private closeIpc;
+    private closeIpcServer;
+    private scheduleChildKill;
     private onShellMessage;
     private shellPets;
     private pushStateIfChanged;

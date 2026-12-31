@@ -34,7 +34,7 @@ describe('codex-pets assets', () => {
     expect(defs[0]!.description).toBe('The original Codex companion.')
     expect(defs[9]!.displayName).toBe('Dounai')
     expect(defs[9]!.description).toBe('A fluffy cream cloud with a plumelike tail.')
-    // Dounai uses the designer's V1.4 head-turn look frames (rows 9-10);
+    // Dounai uses the designer's V1.4+ head-turn look frames (rows 9-10);
     // all ten built-ins now expose look frames.
     expect(defs[9]!.look).toEqual({ rows: [9, 10], activeStates: ['idle', 'running', 'waving'] })
     expect(defs.every((d) => d.look !== undefined)).toBe(true)
@@ -75,6 +75,15 @@ describe('codex-pets assets', () => {
     const dounai = defs[9]!
     expect(dounai.idleSlowDurationsMs).toEqual([1680, 330, 330, 840, 840, 1920])
     expect(buildFramePlan(dounai, 'idle', false, false).frames.map((f) => f.dur)).toEqual(dounai.idleSlowDurationsMs)
+  })
+
+  it('applies per-pet animation duration overrides (Dounai V1.7 walking cadence)', () => {
+    const dounai = defs[9]!
+    expect(dounai.animations['running-right'].durationsMs).toEqual([160, 140, 130, 120, 120, 160, 150, 140])
+    expect(dounai.animations['running-left'].durationsMs).toEqual([160, 140, 130, 120, 120, 160, 150, 140])
+    // Other animations and pets keep the global Codex v2 defaults.
+    expect(dounai.animations.waiting.durationsMs).toEqual([150, 150, 150, 150, 150, 260])
+    expect(defs[0]!.animations['running-right'].durationsMs).toEqual([120, 120, 120, 120, 120, 120, 120, 220])
   })
 
   it('buildFramePlan implements idleSlow / 3x+idleSlow / loop / paused', () => {
@@ -122,7 +131,7 @@ describe('codex-pets assets', () => {
   })
 
   it('waiting frames keep only the curled front tail (duplicate upright tail removed)', async () => {
-    const sheet = path.join(D, 'spritesheets', 'dounai-spritesheet-v1.4.png')
+    const sheet = path.join(D, 'spritesheets', path.basename(defs[9]!.spritesheetUrl))
     const { data, info } = await sharp(sheet).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const CW = 192, CH = 208, row = 6
     for (let col = 0; col < 6; col += 1) {

@@ -1,7 +1,10 @@
 import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { chmodSync, rmSync } from 'node:fs'
+import { createServer, type Server, type Socket } from 'node:net'
+import os from 'node:os'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveAsset } from './routes.js'
 import type { PetService } from './service.js'
 import {
@@ -34,6 +37,18 @@ export interface ShellSupervisorOptions {
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 3000, 10000]
 const MAX_RETRY_ATTEMPTS = 3
+const MAX_PENDING_IPC_LINES = 64
+
+/**
+ * A per-shell local IPC endpoint. Windows uses a named pipe because an Electron
+ * GUI process does not get a usable stdin there; other platforms use a private
+ * Unix socket in the temp directory.
+ */
+function createIpcAddress(platform: NodeJS.Platform): string {
+  const id = `${process.pid}-${randomBytes(8).toString('hex')}`
+  if (platform === 'win32') return `\\\\.\\pipe\\dsh-companion-pet-shell-${id}`
+  return path.join(os.tmpdir(), `dsh-companion-pet-shell-${id}.sock`)
+}
 
 function defaultShellSourceDir(): string {
   return fileURLToPath(new URL('../shell/', import.meta.url))
@@ -51,6 +66,7 @@ function sanitizeEnv(env: NodeJS.ProcessEnv, home: string): NodeJS.ProcessEnv {
     else delete out.NODE_OPTIONS
   }
   out.COMPANION_PET_SHELL_HOME = home
+  delete out.COMPANION_PET_SHELL_IPC
   return out
 }
 
@@ -93,6 +109,10 @@ export class ShellSupervisor {
   private runtime: ShellRuntime | null = null
   private approvals: ShellApproval[] = []
   private pendingAnswers: Array<{ id: string; outcome: 'allowed-once' | 'rejected' }> = []
+  private ipcServer: Server | null = null
+  private ipcSocket: Socket | null = null
+  private ipcPath: string | null = null
+  private pendingIpcWrites: string[] = []
 
   constructor(options: ShellSupervisorOptions) {
     this.service = options.service
@@ -212,13 +232,15 @@ export class ShellSupervisor {
     this.ready = false
     if (child) {
       this.sendTo(child, { type: 'shutdown' })
-      try { child.stdin?.end() } catch { /* ignore */ }
-      const killTimer = setTimeout(() => {
-        try { if (child.exitCode === null) child.kill() } catch { /* ignore */ }
-      }, 1500)
-      killTimer.unref?.()
+      this.endIpc()
+      this.scheduleChildKill(child)
+    } else {
+      this.endIpc()
     }
-    this.installing = false
+    // An in-flight ensureShellRuntime owns `installing`; let it settle (all
+    // runtime I/O is bounded) so a quick stop/start cannot run two installs
+    // that extract into the same directory at once. startShell() clears the
+    // flag and skips spawning once `started` is false.
     this.lastSentState = ''
     this.setStatus({ state: 'disabled', pid: undefined, progress: undefined, message: undefined })
   }
@@ -235,11 +257,8 @@ export class ShellSupervisor {
       this.ready = false
       this.clearChildTimers()
       this.sendTo(child, { type: 'shutdown' })
-      try { child.stdin?.end() } catch { /* ignore */ }
-      const killTimer = setTimeout(() => {
-        try { if (child.exitCode === null) child.kill() } catch { /* ignore */ }
-      }, 1500)
-      killTimer.unref?.()
+      this.endIpc()
+      this.scheduleChildKill(child)
     }
     this.setStatus({ state: 'starting', pid: undefined, message: undefined, progress: undefined })
     if (this.started) this.tick()
@@ -271,11 +290,10 @@ export class ShellSupervisor {
           this.ready = false
           this.clearChildTimers()
           this.sendTo(child, { type: 'shutdown' })
-          try { child.stdin?.end() } catch { /* ignore */ }
-          const killTimer = setTimeout(() => {
-            try { if (child.exitCode === null) child.kill() } catch { /* ignore */ }
-          }, 1500)
-          killTimer.unref?.()
+          this.endIpc()
+          this.scheduleChildKill(child)
+        } else {
+          this.endIpc()
         }
         this.installFailed = false
         this.retryCount = 0
@@ -349,9 +367,19 @@ export class ShellSupervisor {
         if (this.started) this.setStatus({ state: 'disabled', pid: undefined, progress: undefined, message: undefined })
         return
       }
+      const ipcPath = await this.openIpc()
+      if (!this.started || !this.attemptFor(this.requestedSurface(), this.service.enabled)) {
+        this.installing = false
+        this.closeIpc()
+        if (this.started) this.setStatus({ state: 'disabled', pid: undefined, progress: undefined, message: undefined })
+        return
+      }
       const env = sanitizeEnv(this.env, this.home)
+      env.COMPANION_PET_SHELL_IPC = ipcPath
       const child = this.spawnImpl(runtime.exe, [], {
-        stdio: ['pipe', 'pipe', 'pipe'],
+        // The desktop shell receives host messages over the IPC endpoint; do
+        // not rely on stdin (it is closed immediately by Electron on Windows).
+        stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         detached: false,
         env,
@@ -364,6 +392,7 @@ export class ShellSupervisor {
       this.attachChild(child)
     } catch (err) {
       this.installing = false
+      this.closeIpc()
       if (!this.started) return
       this.installFailed = true
       const message = err instanceof Error ? err.message : String(err)
@@ -409,6 +438,99 @@ export class ShellSupervisor {
     child.stderr?.on('data', (chunk: Buffer | string) => {
       this.stderrTail = (this.stderrTail + chunk.toString()).slice(-4096)
     })
+  }
+
+  private openIpc(): Promise<string> {
+    const ipcPath = createIpcAddress(this.platform)
+    return new Promise((resolve, reject) => {
+      const server = createServer((socket) => this.onIpcConnection(socket))
+      const onListenError = (err: Error): void => {
+        server.removeListener('error', onListenError)
+        try { server.close() } catch { /* ignore */ }
+        reject(err)
+      }
+      server.once('error', onListenError)
+      server.listen(ipcPath, () => {
+        server.removeListener('error', onListenError)
+        server.on('error', (err) => this.logger('warn', `companion-pet shell IPC server error: ${err.message}`))
+        this.ipcServer = server
+        this.ipcPath = ipcPath
+        if (this.platform !== 'win32') {
+          try { chmodSync(ipcPath, 0o600) } catch { /* best effort */ }
+        }
+        resolve(ipcPath)
+      })
+    })
+  }
+
+  private onIpcConnection(socket: Socket): void {
+    if (this.ipcSocket && !this.ipcSocket.destroyed) {
+      socket.destroy()
+      return
+    }
+    this.ipcSocket = socket
+    socket.on('error', (err) => {
+      this.logger('warn', `companion-pet shell IPC error: ${err.message}`)
+    })
+    socket.on('close', () => {
+      if (this.ipcSocket !== socket) return
+      this.ipcSocket = null
+      this.pendingIpcWrites = []
+      const child = this.child
+      if (child) this.handleChildGone(child, 'shell IPC channel closed')
+    })
+    const queued = this.pendingIpcWrites
+    this.pendingIpcWrites = []
+    for (const line of queued) this.writeIpc(socket, line)
+  }
+
+  private writeIpc(socket: Socket, line: string): void {
+    try {
+      if (!socket.destroyed && socket.writable) socket.write(line)
+    } catch (err) {
+      this.logger('warn', `companion-pet shell IPC write failed: ${String(err)}`)
+    }
+  }
+
+  private endIpc(): void {
+    const socket = this.ipcSocket
+    this.ipcSocket = null
+    this.pendingIpcWrites = []
+    if (socket && !socket.destroyed) {
+      try { socket.end() } catch { /* ignore */ }
+      socket.unref?.()
+    }
+    this.closeIpcServer()
+  }
+
+  private closeIpc(): void {
+    const socket = this.ipcSocket
+    this.ipcSocket = null
+    this.pendingIpcWrites = []
+    if (socket && !socket.destroyed) {
+      try { socket.destroy() } catch { /* ignore */ }
+    }
+    this.closeIpcServer()
+  }
+
+  private closeIpcServer(): void {
+    const server = this.ipcServer
+    this.ipcServer = null
+    if (server) {
+      try { server.close() } catch { /* ignore */ }
+    }
+    const ipcPath = this.ipcPath
+    this.ipcPath = null
+    if (ipcPath && this.platform !== 'win32') {
+      try { rmSync(ipcPath, { force: true }) } catch { /* ignore */ }
+    }
+  }
+
+  private scheduleChildKill(child: ChildProcess): void {
+    const killTimer = setTimeout(() => {
+      try { if (child.exitCode === null) child.kill() } catch { /* ignore */ }
+    }, 1500)
+    killTimer.unref?.()
   }
 
   private onShellMessage(child: ChildProcess, message: ShellToHost): void {
@@ -523,10 +645,15 @@ export class ShellSupervisor {
     if (this.child && this.ready) this.sendTo(this.child, { type: 'approvals', approvals: this.approvals })
   }
 
-  private sendTo(child: ChildProcess, message: HostToShell): void {
+  private sendTo(_child: ChildProcess, message: HostToShell): void {
     try {
-      if (!child.stdin || child.stdin.destroyed) return
-      child.stdin.write(encodeShellLine(message))
+      const line = encodeShellLine(message)
+      const socket = this.ipcSocket
+      if (!socket || socket.destroyed || !socket.writable) {
+        if (this.pendingIpcWrites.length < MAX_PENDING_IPC_LINES) this.pendingIpcWrites.push(line)
+        return
+      }
+      this.writeIpc(socket, line)
     } catch (err) {
       this.logger('warn', `companion-pet shell write failed: ${String(err)}`)
     }
@@ -540,6 +667,7 @@ export class ShellSupervisor {
     this.child = null
     this.ready = false
     this.clearChildTimers()
+    this.closeIpc()
     try { child.kill() } catch { /* ignore */ }
     const tail = this.stderrTail.trim().slice(-300)
     const message = tail ? `${reason}: ${tail}` : reason

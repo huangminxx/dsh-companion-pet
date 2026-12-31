@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 中文
 
-前 9 只的来源：Codex 桌面端 `webview.asar` → `webview/assets/*.webp`（`OpenAI.Codex 26.1218.14179.0 x64`），提取日期 2026-12-29。所有 WebP 均为**逐字节复制**，未重新压缩、缩放或转码（VP8L 无损）。第 10 只豆奶使用设计师提供的 V1.4 图集与元数据。
+前 9 只的来源：Codex 桌面端 `webview.asar` → `webview/assets/*.webp`（`OpenAI.Codex 26.1218.14179.0 x64`），提取日期 2026-12-29。所有 WebP 均为**逐字节复制**，未重新压缩、缩放或转码（VP8L 无损）。第 10 只豆奶使用设计师提供的 V1.7 图集与元数据。
 
 ## 目录
 
@@ -11,7 +11,7 @@
 | `codex-pets.json` | 机器可读清单：10 只宠物的元数据（id / displayName / description）、文件、字节数、SHA-256、图集几何、9 个动画的逐帧时长、`idleSlow`、播放规则、视线跟随、状态映射 |
 | `spritesheets/` | 10 张全量 v2 图集：1536×2288，8 列 × 11 行，单元格 192×208（前 9 只 `.webp`，豆奶 `.png`） |
 | `previews/` | 10 张缩略预览条：1536×208，即全量图集第 0 行（idle 行）的像素级裁剪（8 列；idle 动画只用 0–5 列，第 6 列是第 0 帧的重复备用帧，第 7 列透明） |
-| `dounai-spritesheet-v1.4.json` | 豆奶 V1.4 图集的原始清单（几何 / 帧数 / 时长 / `lookMode: "head-turn"`） |
+| `dounai-spritesheet-v1.7.json` | 豆奶 V1.7 图集的原始清单（几何 / 帧数 / 时长 / `lookMode: "head-turn"`） |
 
 ## 10 只宠物（选择器顺序）
 
@@ -32,9 +32,10 @@
 
 ## 第 10 只：豆奶 Dounai
 
-豆奶使用设计师提供的 **V1.4** 图集与元数据：`dounai-spritesheet-v1.4.png`（1536×2288）、`dounai-spritesheet-preview-v1.4.png` 与 `dounai-spritesheet-v1.4.json`。
+豆奶使用设计师提供的 **V1.7** 图集与元数据：`dounai-spritesheet-v1.7.png`（1536×2288）、`dounai-spritesheet-preview-v1.7.png` 与 `dounai-spritesheet-v1.7.json`。
 
-- 第 0–8 行为 9 个状态动画（与设计师 V1.2 相同，无相邻重复帧）；
+- 第 1–2 行（图集槽位 `running-right` / `running-left`）为设计师 V1.7 的 8 帧行走动画；其余行与 V1.4 逐像素一致。宿主可在 `codex-pets.json` 的豆奶条目用 `animationDurationsMs` 覆盖这两行的逐帧时长（v1.7：`[160,140,130,120,120,160,150,140]`），其他宠物仍用全局默认时长；
+- 旧版 V1.4 图集 / 预览 / 清单仍保留在目录中，仅用于兼容升级前已打开、仍按旧 URL 取图的页面；`codex-pets.json` 只引用 V1.7，不混用旧素材；
 - 第 9–10 行为 16 方向头部转向 look 帧（`lookMode: "head-turn"`，`dir 0 = 正上`，顺时针每 22.5° 一档）：身体保持不动，只有头部转向鼠标；
 - idle 眨眼帧（第 1、2 帧）的闭眼时长按产品要求减半：每帧 330ms（原 660ms），通过 `codex-pets.json` 里豆奶的 `idleSlowDurationsMs` 覆盖；
 - 等待行（第 6 行）原画里同时画了背后竖起的大尾巴和身前盘起的尾巴（两个尾巴）；已由 `scripts/prepare-dounai.mjs` 去掉背后竖起的尾巴，只保留身前盘起的尾巴（共移除约 3.5 万像素，6 帧一致）；
@@ -57,7 +58,7 @@
 | Stacky | `stacky-spritesheet-v6.04c610be72.webp` | 1453062 | `58defe4f1247b4754548c6a937b82d7e0f004c410f5a207c0b0672f68ac0962a` |
 | BSOD | `bsod-spritesheet-v5.6810cf2a22.webp` | 1419844 | `2b06ab102028b72a32aa3bc237818d175d5aa32eb6e9c3117671b47b9093f8d8` |
 | Null Signal | `null-signal-spritesheet-v7.3639c7a2de.webp` | 1042730 | `bd10db8a330e91f5797a8a2993a86ede5beff06c4de21aa9c7b62297c58f5c8c` |
-| Dounai | `dounai-spritesheet-v1.4.png` | 1363377 | `680ab0a2b56cc6c7d8192d92024979f9edd972c39b6de43f157af4b971ec1a23` |
+| Dounai | `dounai-spritesheet-v1.7.png` | 1864471 | `8938ab709dc4714bc85b88cb9b11fe2d9d9477fe431db83a8482d0c9b2cb4af7` |
 
 ### 预览条 `previews/`
 
@@ -72,7 +73,7 @@
 | Stacky | `stacky-spritesheet-v6.67f6d29eef.webp` | 123782 | `bd2c4c286a89cef41d53cff69c7f1e776ec6c2e0d641fa49c2d9849101f67b28` |
 | BSOD | `bsod-spritesheet-v5.19b749cde9.webp` | 115202 | `4e7de9149a62c68e3ece5f2dbfa851165db34f000fbc8d3dc5797e37d26fb1fb` |
 | Null Signal | `null-signal-spritesheet-v7.2f18d7123c.webp` | 82078 | `6b93fe4fabaab886246c7c09469f9bba0783974e964f6cd546b47bcc72404471` |
-| Dounai | `dounai-spritesheet-preview-v1.4.png` | 119525 | `88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e` |
+| Dounai | `dounai-spritesheet-preview-v1.7.png` | 119525 | `88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e` |
 
 ## 校验
 
@@ -97,4 +98,4 @@ Get-ChildItem -Recurse -Include *.webp,*.png | ForEach-Object { "{0}  {1}" -f (G
 ## 来源与许可
 
 - 前 9 套素材取自 OpenAI Codex 桌面端自带的 `webview.asar`（`webview/assets/` 下对应文件），版权归 OpenAI。本素材包仅用于本机个人使用 / 学习目的的 1:1 复刻；对外分发插件前请确认授权或替换素材。
-- 豆奶 Dounai 为本项目原创角色（设计师 V1.4 交接素材），详见 `SOURCE.md`。
+- 豆奶 Dounai 为本项目原创角色（设计师 V1.7 交接素材），详见 `SOURCE.md`。

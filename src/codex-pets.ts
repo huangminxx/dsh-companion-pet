@@ -22,6 +22,8 @@ interface CodexPetJsonPet {
   waitingBlinkFrames?: number[]
   /** Optional per-pet idleSlow durations override (e.g. shorter blink frames). */
   idleSlowDurationsMs?: number[]
+  /** Optional per-pet animation durations override (e.g. Dounai's V1.7 walking cadence). */
+  animationDurationsMs?: Partial<Record<PetAnimation, number[]>>
   /** 'none'/'whole' suppress look-direction frames (rows 9-10) for this pet; 'head-turn' enables them. */
   lookMode?: 'none' | 'whole' | 'head-turn' | 'head'
 }
@@ -49,6 +51,15 @@ export function defaultCodexPetsDir(): string {
 
 function sha256File(file: string): string {
   return createHash('sha256').update(readFileSync(file)).digest('hex')
+}
+
+/** Truncate/pad a duration list to exactly `count` entries, cycling valid values. */
+function normalizeDurations(durations: readonly number[] | undefined, count: number): number[] {
+  const usable = (durations ?? []).filter((n) => typeof n === 'number' && Number.isFinite(n) && n > 0)
+  if (usable.length === 0) return []
+  const out: number[] = []
+  for (let i = 0; i < count; i += 1) out.push(usable[i % usable.length] as number)
+  return out
 }
 
 export interface LoadCodexPetsResult {
@@ -111,6 +122,14 @@ export function loadCodexPets(assetsDir: string = defaultCodexPetsDir()): LoadCo
       const a = data.animations[name]
       if (!a) continue
       animations[name] = { row: a.row, frameCount: a.frameCount, durationsMs: [...a.durationsMs] }
+    }
+    if (pet.animationDurationsMs) {
+      for (const name of PET_ANIMATIONS) {
+        const current = animations[name]
+        if (!current) continue
+        const durationsMs = normalizeDurations(pet.animationDurationsMs[name], current.frameCount)
+        if (durationsMs.length > 0) animations[name] = { ...current, durationsMs }
+      }
     }
 
     definitions.push({

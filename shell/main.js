@@ -2,7 +2,9 @@
 const { app, BrowserWindow, ipcMain, screen } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const os = require('node:os')
+const net = require('node:net')
 const readline = require('node:readline')
 
 const PROTOCOL = 1
@@ -20,6 +22,19 @@ function sendToHost(message) {
   }
 }
 
+function quitShell(reason) {
+  if (quitting) return
+  quitting = true
+  log('quitting:', reason)
+  app.quit()
+}
+
+function maybeSendReady() {
+  if (readySent || !pageReady || !ipcConnected) return
+  readySent = true
+  sendToHost({ type: 'ready', protocol: PROTOCOL })
+}
+
 let win = null
 let pageReady = false
 let rendererShown = false
@@ -35,6 +50,7 @@ let quitting = false
 let screenshotTaken = false
 let cursorTimer = null
 let lastCursorKey = ''
+let ipcConnected = false
 
 try { app.setPath('userData', path.join(home, 'companion-pet-shell-data')) } catch { /* ignore */ }
 if (process.env.COMPANION_PET_SHELL_NO_GPU === '1') app.disableHardwareAcceleration()
@@ -187,13 +203,18 @@ function handleHostMessage(message) {
     return
   }
   if (message.type === 'shutdown') {
-    quitting = true
-    app.quit()
+    quitShell('shutdown from host')
   }
 }
 
 function startProtocol() {
-  const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
+  const ipcPath = process.env.COMPANION_PET_SHELL_IPC
+  if (!ipcPath) {
+    quitShell('missing COMPANION_PET_SHELL_IPC; cannot reach host')
+    return
+  }
+  const socket = net.connect(ipcPath)
+  const input = readline.createInterface({ input: socket, crlfDelay: Infinity })
   input.on('line', (line) => {
     if (!line.trim()) return
     if (Buffer.byteLength(line, 'utf8') > 1024 * 1024) return
@@ -201,13 +222,19 @@ function startProtocol() {
     try { message = JSON.parse(line) } catch { log('invalid JSON from host'); return }
     handleHostMessage(message)
   })
-  input.on('close', () => { if (!quitting) app.quit() })
-  process.stdin.on('error', () => { /* host closed */ })
-  process.stdin.on('end', () => { if (!quitting) app.quit() })
+  socket.on('connect', () => {
+    ipcConnected = true
+    log('host IPC connected')
+    maybeSendReady()
+  })
+  socket.on('error', (err) => { log('host IPC error:', err && err.message) })
+  socket.on('close', () => {
+    ipcConnected = false
+    if (!quitting) quitShell('host IPC channel closed')
+  })
   const watchdog = setInterval(() => {
     if (Date.now() - lastHostAt > WATCHDOG_MS) {
-      log('host watchdog expired')
-      app.quit()
+      quitShell('host watchdog expired')
     }
   }, 3000)
   watchdog.unref?.()
@@ -256,19 +283,21 @@ function createWindow() {
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.on('preload-error', (_event, preloadPath, error) => log('preload error:', preloadPath, error && error.message))
   win.webContents.on('did-fail-load', (_event, code, description, url) => log('did-fail-load:', code, description, url))
+  win.webContents.on('render-process-gone', (_event, details) => log('render-process-gone:', details.reason, details.exitCode))
   win.webContents.on('console-message', (event) => {
     if (event && typeof event === 'object') log('renderer:', event.message, `${event.sourceId ?? ''}:${event.lineNumber ?? ''}`)
   })
   win.on('closed', () => { win = null; app.quit() })
-  win.loadFile(path.join(__dirname, 'index.html')).catch((err) => log('load failed:', err && err.message))
+  // loadFile() goes through Node's url.format(), which emits `file:///C:\...`
+  // with backslashes on Windows. Chromium 130+ (Electron 40+) rejects such
+  // URLs with ERR_FAILED (-2), so build a proper file URL explicitly.
+  win.loadURL(pathToFileURL(path.join(__dirname, 'index.html')).href)
+    .catch((err) => log('load failed:', err && err.message))
 }
 
 ipcMain.on('shell:page-ready', () => {
   pageReady = true
-  if (!readySent) {
-    readySent = true
-    sendToHost({ type: 'ready', protocol: PROTOCOL })
-  }
+  maybeSendReady()
 })
 ipcMain.on('shell:shown', () => {
   rendererShown = true
@@ -334,3 +363,6 @@ ipcMain.on('shell:log', (_event, payload) => {
 })
 process.on('uncaughtException', (err) => { log('uncaught exception:', err && err.stack ? err.stack : err) })
 process.on('unhandledRejection', (err) => { log('unhandled rejection:', err) })
+if (process.stdout && typeof process.stdout.on === 'function') {
+  process.stdout.on('error', (err) => { log('stdout error:', err && err.message) })
+}

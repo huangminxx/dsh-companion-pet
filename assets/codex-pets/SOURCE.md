@@ -8,4 +8,4 @@
 
 ## 豆奶 Dounai（第 10 只内置宠物）
 
-豆奶是本项目的原创角色，设计稿由设计师提供（角色设定图 `hero-dounai.png`、各状态概念图 `states/*.png`，2026-12-29）。当前素材为设计师交付的 V1.4 图集、预览条与元数据（`dounai-spritesheet-v1.4.png` / `dounai-spritesheet-preview-v1.4.png` / `dounai-spritesheet-v1.4.json`）。第 0–8 行原样使用；第 9–10 行（头部转向 look 帧）由 `scripts/prepare-dounai.mjs` 合成，使未被头部转动改变的像素与图集 idle 单元格逐像素一致（身体固定）。
+豆奶是本项目的原创角色，设计稿由设计师提供（角色设定图 `hero-dounai.png`、各状态概念图 `states/*.png`，2026-12-29）。当前素材为设计师交付的 V1.7 图集、预览条与元数据（`dounai-spritesheet-v1.7.png` / `dounai-spritesheet-preview-v1.7.png` / `dounai-spritesheet-v1.7.json`）。第 1–2 行（`running-right` / `running-left`）为 V1.7 的行走帧，其余状态行与 V1.4 逐像素一致；第 9–10 行（头部转向 look 帧）由 `scripts/prepare-dounai.mjs` 合成，使未被头部转动改变的像素与图集 idle 单元格逐像素一致（身体固定）。

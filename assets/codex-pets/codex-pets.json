@@ -343,16 +343,16 @@
       "description": "A fluffy cream cloud with a plumelike tail.",
       "assetRef": "dounai",
       "spriteVersionNumber": 2,
-      "spritesheet": "spritesheets/dounai-spritesheet-v1.4.png",
-      "spritesheetBytes": 1363377,
-      "spritesheetSha256": "680ab0a2b56cc6c7d8192d92024979f9edd972c39b6de43f157af4b971ec1a23",
-      "preview": "previews/dounai-spritesheet-preview-v1.4.png",
+      "spritesheet": "spritesheets/dounai-spritesheet-v1.7.png",
+      "spritesheetBytes": 1864471,
+      "spritesheetSha256": "8938ab709dc4714bc85b88cb9b11fe2d9d9477fe431db83a8482d0c9b2cb4af7",
+      "preview": "previews/dounai-spritesheet-preview-v1.7.png",
       "previewBytes": 119525,
       "previewSha256": "88b6aed2677d0794d97c8bb2e12b7633b7e606a316d7616486172398b1443d1e",
-      "source": "docs/pet10-dounai designer V1.4 atlas/metadata; look rows 9-10 body-locked to the idle cell and waiting row upright tail removed by scripts/prepare-dounai.mjs",
-      "metadata": "dounai-spritesheet-v1.4.json",
+      "source": "docs/pet10-dounai designer V1.7 atlas/metadata; rows 1-2 are the V1.7 walking frames; look rows 9-10 body-locked to the idle cell and waiting row upright tail removed by scripts/prepare-dounai.mjs",
+      "metadata": "dounai-spritesheet-v1.7.json",
       "lookMode": "head-turn",
-      "lookModeNote": "V1.4 head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.",
+      "lookModeNote": "V1.4+ head-turn look frames; unchanged pixels normalized to the atlas idle cell so the body stays pixel-identical while the head turns.",
       "waitingBlinkFrames": [
         2,
         3
@@ -364,7 +364,29 @@
         840,
         840,
         1920
-      ]
+      ],
+      "animationDurationsMs": {
+        "running-right": [
+          160,
+          140,
+          130,
+          120,
+          120,
+          160,
+          150,
+          140
+        ],
+        "running-left": [
+          160,
+          140,
+          130,
+          120,
+          120,
+          160,
+          150,
+          140
+        ]
+      }
     }
   ]
 }

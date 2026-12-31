@@ -24,7 +24,7 @@ DeepSeek Harness（DSH）桌宠插件：宠物随会话活动切换动画并显�
 - Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。
 - Client 半区（`lib/client.js`）：悬浮宠物 `PetDockEntry`、`PetSprite` 帧播放器（Codex v2 播放语义）、设置页分区、授权桥接。
 - 桌面悬浮壳（`shell/` + `src/shell-supervisor.ts`）：独立的 Electron 窗口进程；Windows x64 首次使用时自动下载并校验 Electron 运行时，之后从 `$DSH_HOME/companion-pet-shell/win32-x64/` 启动。
-- 内置宠物：9 只 Codex 原版宠物（`assets/codex-pets/`，Codex 桌面端图集的逐字节拷贝；见该目录 `README.md`）加上 **豆奶 Dounai**（`dounai`，第 10 只内置宠物，使用 V1.4 图集 `dounai-spritesheet-v1.4.png`，已启用头部视线跟随）。
+- 内置宠物：9 只 Codex 原版宠物（`assets/codex-pets/`，Codex 桌面端图集的逐字节拷贝；见该目录 `README.md`）加上 **豆奶 Dounai**（`dounai`，第 10 只内置宠物，使用 V1.7 图集 `dounai-spritesheet-v1.7.png`，运行命令（`tool`）阶段使用的 `running-right` / `running-left` 行已替换为 V1.7 行走帧，并启用头部视线跟随）。
 
 ## 开发
 
@@ -59,12 +59,13 @@ pnpm check:dist
 ## 桌面悬浮（Windows DSH Desktop）
 
 - **触发**：DSH Desktop 宿主（检测到 Electron 宿主环境）且 `display.surface` 为 `auto`（默认）或 `desktop`。`both` 同时显示窗口内和桌面悬浮；`inline` 只用窗口内。
-- **首次启用**：自动下载 Electron 45.8.3 win32-x64 运行时（约 158MB；npmmirror 优先，GitHub 兜底），SHA-256 校验后解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，并把 `shell/` 复制到 `resources/app`。随后启动 `companion-pet-shell.exe`，通过 stdin/stdout JSON Lines 与 Host 通信。
+- **首次启用**：自动下载 Electron 45.8.3 win32-x64 运行时（约 158MB；npmmirror 优先，GitHub 兜底），SHA-256 校验后解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，并把 `shell/` 复制到 `resources/app`。随后启动 `companion-pet-shell.exe`：Shell→Host 走 stdout，Host→Shell 走本机 IPC（Windows 命名管道 / 其它平台 Unix socket），均为 JSON Lines。不使用 stdin 作为控制通道，因为 Windows 上 Electron GUI 进程的 stdin 会在启动后立即关闭。解压时会跳过 Electron 自带的 `resources/default_app.asar`：壳使用 `resources/app`，而 Electron 的 asar 文件系统会拦截 `.asar` 路径，在 DSH Desktop 的 `ELECTRON_RUN_AS_NODE` 宿主里写入该文件可能永久挂起。
+- **为什么需要独立运行时**：DSH Desktop 运行的 Electron 是打包过的 DSH 应用（`resources/app.asar`），再次启动只会打开 DSH 本身，不能作为通用 Electron 运行时加载插件自己的窗口；DSH 插件宿主也没有创建原生窗口的 API。因此沿用独立悬浮壳方案时，壳需要自己的 Electron 运行时；可以自动下载，也可以按下方“手动离线安装”预先放置。
 - **窗口行为**：透明、无边框、置顶（screen-saver 级）、不占任务栏、不抢焦点；鼠标在宠物外穿透到下方窗口，在宠物上可悬停、点击、拖动；位置/透明度持久化。DSH 最小化或切到其他应用后仍显示，禁用插件或退出 DSH 后壳退出。
 - **与窗口内一致**：动作/等待/空闲眨眼、视线跟随、思考气泡、点击互动、授权按钮。授权按钮由 DSH 客户端把待审批项同步给 Host，再经长轮询把桌面壳上的「同意/拒绝」结果交回客户端自己的 `PendingApproval.answer`，不会抢占 DSH 自带的授权流程。
 - **设置 → 伙伴宠物**：显示方式（自动 / 桌面悬浮 / 窗口内 / 同时显示）、悬浮窗透明度、桌面悬浮壳状态与“重试 / 重启悬浮壳”。
-- **容错**：下载或启动失败时回退到窗口内宠物，错误显示在设置页；壳崩溃自动重试（最多 3 次）；Host 退出时壳通过 stdin EOF/watchdog 退出。
-- **已知限制**：独占全屏应用（全屏游戏、部分视频播放器）会盖住悬浮窗；自动安装目前只支持 Windows x64（macOS/Linux 可用手动放置的 Electron 运行时）；首次安装需要网络；DSH 完全退出后悬浮壳也会退出，所以授权点击仍需要 DSH 客户端进程在运行。
+- **容错**：下载或启动失败时回退到窗口内宠物，错误显示在设置页；壳崩溃自动重试（最多 3 次）；Host 退出时壳通过 IPC 通道关闭/watchdog 退出。
+- **已知限制**：独占全屏应用（全屏游戏、部分视频播放器）会盖住悬浮窗；自动安装目前只支持 Windows x64（macOS/Linux 可用手动放置的 Electron 运行时）；首次安装需要网络（或手动放置运行时）；DSH 完全退出后悬浮壳也会退出，所以授权点击仍需要 DSH 客户端进程在运行。
 - **手动离线安装**：把 Electron win32-x64 运行时解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，将 `electron.exe` 重命名为 `companion-pet-shell.exe`，删掉 `resources/default_app.asar`；插件启动时会自动把 `shell/` 复制到 `resources/app`。
 
 ## 思考气泡
