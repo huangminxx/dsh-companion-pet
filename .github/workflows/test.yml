@@ -19,19 +19,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install dependencies
-        shell: bash
-        run: |
-          node --version
-          pnpm --version
-          set +e
-          pnpm install --frozen-lockfile --reporter=append-only 2>&1 | tee /tmp/pnpm-install.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            msg=$(tail -n 40 /tmp/pnpm-install.log | tr '\n' ' ' | sed 's/%/%25/g')
-            echo "::error title=pnpm install failed::${msg}"
-            exit "$status"
-          fi
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm clean && pnpm build

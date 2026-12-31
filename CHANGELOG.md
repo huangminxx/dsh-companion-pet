@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **CI 修复**：新增 `pnpm-workspace.yaml` 的 `allowBuilds` 配置，明确跳过未使用的原生构建脚本（`@deepseek-ai/dsh-subprocess-local`、`koffi`、`node-pty`、`protobufjs`）；pnpm 11 默认因 `ERR_PNPM_IGNORED_BUILDS` 让 `pnpm install --frozen-lockfile` 失败，此前 GitHub Actions 的 `test` workflow 因此无法通过。
+
 ## 0.2.6 (2026-12-31)
 
 - **桌面悬浮改为显式开启**：默认显示方式由 `auto` 改为 `inline`（窗口内，不下载任何运行时）；只有用户主动选择「桌面悬浮 / 同时显示」或点击设置页的「开启桌面悬浮」后，才下载 Electron 运行时并启动悬浮壳。
