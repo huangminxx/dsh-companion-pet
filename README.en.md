@@ -23,6 +23,26 @@ Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI 
 - **Click interaction**: click the pet to pat it and raise affinity.
 - **Cross-application desktop overlay (Windows DSH Desktop)**: a transparent, frameless, always-on-top window that stays out of the taskbar and never steals focus; clicks pass through outside the pet; it stays above other apps when DSH is minimized; drag to move with persisted position, opacity, hide/summon.
 
+## Session states and pet animations
+
+The plugin projects DSH session events and live streams into these states, each mapped to a pet animation:
+
+| Session state | Determined by (DSH session event / stream) | Pet animation | Notes |
+|---|---|---|---|
+| Idle `idle` | Nothing in progress; `turn/end` reason `aborted`; done / failed animation has finished | `idle` | Breathing and blinking |
+| Waiting `waiting` | `turn/start`, `step/start`; `turn/end` reason `blocked` | `waiting` | Holds the waiting pose and blinks occasionally |
+| Thinking `thinking` | `reasoning-delta` on `agent/assistant-stream`; a tool finished with no failure and no other active tools | `running` | The bubble above the pet streams the session title and reasoning text |
+| Tool call `tool` | `tool/call` (kept while any tool call is still outstanding) | `running-right` | The tool phase uses the walking frames in atlas rows 1–2 (Dounai uses its V1.7 walking frames) |
+| Review `review` | `assistant/message`; `text-delta` on `agent/assistant-stream` | `review` | While the model is outputting text |
+| Done `done` | `turn/end` reason `completed` | `jumping` | Lasts about 2.4 seconds, then returns to `idle` |
+| Failed `failed` | A tool returned an error and no other tool is active; `turn/end` reason `error`, `max-tokens` or `interrupted` | `failed` | Lasts about 2.4 seconds, then returns to `idle` |
+
+Other interactions:
+
+- **Hovering the pet**: temporarily switches to `jumping`; moving the pointer away restores the animation for the current state.
+- **Pointer movement**: pets with look frames (such as Dounai) show head-turn look frames in the `idle` / `running` / `waving` states; about 2 seconds after the pointer stops moving, the look frame is cleared and the current animation resumes.
+- **Clicking the pet**: pats it and raises affinity.
+
 ## What is in this package
 
 - Host half (`lib/index.js`): `PetService`, session-event projection, the `/api/companion-pet/*` HTTP API, and static assets under `/companion-pet-assets/*`.

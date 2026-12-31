@@ -23,6 +23,26 @@ DeepSeek Harness（DSH）桌宠插件：宠物随会话活动切换动画并显�
 - **点击互动**：点击宠物摸头，增加亲密度。
 - **跨应用桌面悬浮（Windows DSH Desktop）**：宠物是透明、无边框、始终置顶的独立窗口，不占任务栏、不抢焦点；鼠标在宠物外可穿透到下方应用；DSH 最小化后仍悬浮在其他应用之上；支持拖动并记住位置、透明度、隐藏/召唤。
 
+## 会话状态与宠物动作
+
+插件把 DSH 的会话事件和实时流投影为以下状态，每个状态对应一个宠物动作（动画）：
+
+| 会话状态 | 判定依据（DSH 会话事件 / 流） | 宠物动作 | 说明 |
+|---|---|---|---|
+| 空闲 `idle` | 没有进行中的活动；`turn/end` 原因为 `aborted`；完成 / 失败动画播完 | `idle` | 呼吸与眨眼 |
+| 等待 `waiting` | `turn/start`、`step/start`；`turn/end` 原因为 `blocked` | `waiting` | 保持等待姿势，偶尔眨眼 |
+| 思考 `thinking` | `agent/assistant-stream` 的 `reasoning-delta`；工具结束且无失败、无其他进行中的工具 | `running` | 宠物上方气泡实时滚动会话标题与思考文本 |
+| 调用工具 `tool` | `tool/call`（存在未返回的工具调用时保持） | `running-right` | 工具阶段使用图集第 1–2 行行走帧（豆奶为 V1.7 行走帧） |
+| 审查 `review` | `assistant/message`；`agent/assistant-stream` 的 `text-delta` | `review` | 模型输出文本阶段 |
+| 完成 `done` | `turn/end` 原因为 `completed` | `jumping` | 持续约 2.4 秒后回到 `idle` |
+| 失败 `failed` | 工具返回错误且没有其他进行中的工具；`turn/end` 原因为 `error`、`max-tokens` 或 `interrupted` | `failed` | 持续约 2.4 秒后回到 `idle` |
+
+其他交互：
+
+- **鼠标悬停在宠物上**：临时切换到 `jumping`，移开后恢复当前状态对应的动作。
+- **鼠标移动**：带 look 帧的宠物（如豆奶 Dounai）在 `idle` / `running` / `waving` 状态下显示头部转向的 look 帧；指针停止移动约 2 秒后取消 look 帧，恢复当前动画。
+- **点击宠物**：摸头并增加亲密度。
+
 ## 包含内容
 
 - Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。
