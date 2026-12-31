@@ -114,10 +114,9 @@ export function PetSettingsCard({ store = petStore }: PetSettingsCardProps): Rea
             <span>{t['settings.surface']}</span>
             <select
               className="cp-select"
-              value={state.display.surface ?? 'auto'}
+              value={state.display.surface ?? 'inline'}
               onChange={(e) => { void store.post('/api/companion-pet/set-config', { surface: e.target.value }).then(() => store.poll()) }}
             >
-              <option value="auto">{t['settings.surface.auto']}</option>
               <option value="desktop">{t['settings.surface.desktop']}</option>
               <option value="inline">{t['settings.surface.inline']}</option>
               <option value="both">{t['settings.surface.both']}</option>
@@ -138,6 +137,13 @@ export function PetSettingsCard({ store = petStore }: PetSettingsCardProps): Rea
               <div><strong>{t['settings.shell']}</strong>：{shellLabel}</div>
               {shell.message ? <div className="cp-muted">{shell.message}</div> : null}
               <div>
+                {shell.desktopHost && state.display.surface === 'inline' ? (
+                  <button
+                    type="button"
+                    className="cp-btn"
+                    onClick={() => { void store.post('/api/companion-pet/set-config', { surface: 'desktop' }).then(() => store.poll()) }}
+                  >{t['settings.shell.enable']}</button>
+                ) : null}{' '}
                 <button
                   type="button"
                   className="cp-btn"

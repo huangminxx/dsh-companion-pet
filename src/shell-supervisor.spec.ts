@@ -156,4 +156,47 @@ describe('ShellSupervisor', () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
   })
+
+  it('does not install or start the shell until the desktop overlay is explicitly enabled', async () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'cp-shell-'))
+    const script = path.join(home, 'fake-shell.js')
+    writeFileSync(script, FAKE_SHELL, 'utf8')
+    chmodSync(script, 0o755)
+    const service = new PetService({
+      registry: new PetRegistry({ scanExternal: false }),
+      ledger: new PetLedger(home),
+      now: () => 1_000_000,
+    })
+    expect(service.state().display.surface).toBe('inline')
+    let attempts = 0
+    const supervisor = new ShellSupervisor({
+      service,
+      home,
+      platform: 'linux',
+      arch: process.arch,
+      env: process.env,
+      desktopHost: true,
+      now: () => 1_000_000,
+      pollMs: 20,
+      heartbeatMs: 500,
+      readyTimeoutMs: 2000,
+      ensureRuntimeImpl: async () => {
+        attempts += 1
+        return { exe: script, runtimeDir: home, electronVersion: 'test', installed: false }
+      },
+    })
+    try {
+      supervisor.start()
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      expect(attempts).toBe(0)
+      expect(supervisor.status()).toMatchObject({ state: 'disabled', effectiveSurface: 'inline' })
+
+      service.setConfig({ surface: 'desktop' })
+      expect(await waitFor(() => supervisor.status().state === 'running')).toBe(true)
+      expect(attempts).toBe(1)
+    } finally {
+      supervisor.stop()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  })
 })

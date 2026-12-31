@@ -27,8 +27,15 @@ describe('persist', () => {
   })
 
   it('clampDisplay roundtrips and getDshHome prefers env', () => {
-    expect(clampDisplay({ size: 160 })).toMatchObject({ size: 160, surface: 'auto', position: null, opacity: 1, hideOnFullscreen: false })
+    expect(clampDisplay({ size: 160 })).toMatchObject({ size: 160, surface: 'inline', position: null, opacity: 1, hideOnFullscreen: false })
     expect(getDshHome({ DSH_HOME: '/x' } as any)).toBe('/x')
+  })
+
+  it('migrates legacy surface auto to inline (desktop overlay is opt-in)', () => {
+    expect(clampDisplay({ surface: 'auto' })).toMatchObject({ surface: 'inline' })
+    const r = normalizePersist({ display: { surface: 'auto' } })
+    expect(r.value.display.surface).toBe('inline')
+    expect(r.diagnostics.some((d) => d.includes("surface 'auto'"))).toBe(true)
   })
 
   it('clamps desktop shell display fields', () => {
@@ -40,7 +47,7 @@ describe('persist', () => {
     expect(d.opacity).toBe(0.3)
     expect(d.hideOnFullscreen).toBe(true)
     expect(clampDisplay({ surface: 'nonsense', position: { x: 1, y: NaN }, opacity: 5 }))
-      .toMatchObject({ surface: 'auto', position: null, opacity: 1 })
+      .toMatchObject({ surface: 'inline', position: null, opacity: 1 })
     expect(clampDisplay({ surface: 'both', position: null, opacity: 0.8 })).toMatchObject({ surface: 'both', position: null, opacity: 0.8 })
   })
 })

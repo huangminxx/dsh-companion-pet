@@ -11,7 +11,6 @@ export declare const zh: {
     'settings.damaged': string;
     'bubble.summon': string;
     'settings.surface': string;
-    'settings.surface.auto': string;
     'settings.surface.desktop': string;
     'settings.surface.inline': string;
     'settings.surface.both': string;
@@ -22,6 +21,7 @@ export declare const zh: {
     'settings.shell.running': string;
     'settings.shell.failed': string;
     'settings.shell.disabled': string;
+    'settings.shell.enable': string;
     'settings.shell.restart': string;
     'settings.shell.note': string;
 };
@@ -38,7 +38,6 @@ export declare const en: {
     'settings.damaged': string;
     'bubble.summon': string;
     'settings.surface': string;
-    'settings.surface.auto': string;
     'settings.surface.desktop': string;
     'settings.surface.inline': string;
     'settings.surface.both': string;
@@ -49,6 +48,7 @@ export declare const en: {
     'settings.shell.running': string;
     'settings.shell.failed': string;
     'settings.shell.disabled': string;
+    'settings.shell.enable': string;
     'settings.shell.restart': string;
     'settings.shell.note': string;
 };

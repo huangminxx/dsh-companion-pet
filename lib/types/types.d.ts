@@ -48,7 +48,11 @@ export interface PetDisplayConfig {
     right: number;
     bottom: number;
     bubbleScale: number;
-    /** 'auto' = desktop shell when running on the DSH desktop host, inline otherwise. */
+    /**
+     * 'inline' (default) keeps the pet in the window and downloads nothing.
+     * 'desktop' / 'both' are an explicit opt-in to the desktop shell and its
+     * Electron runtime. Legacy 'auto' values are normalized to 'inline'.
+     */
     surface?: 'auto' | 'desktop' | 'inline' | 'both';
     /** Desktop shell window top-left position (DIP, virtual desktop coordinates); null = default corner. */
     position?: {

@@ -101,7 +101,7 @@ describe('PetDockEntry state effects', () => {
 
   it('hides the inline pet while the desktop shell is running unless surface is inline/both', async () => {
   const base = viewFor('thinking', '思考中')
-  const shellRunning = { ...base, display: { ...base.display, surface: 'auto' as const }, shell: { state: 'running' as const, desktopHost: true } }
+  const shellRunning = { ...base, display: { ...base.display, surface: 'desktop' as const }, shell: { state: 'running' as const, desktopHost: true } }
   const store = await storeFor(shellRunning)
   const { container } = render(<PetDockEntry store={store} />)
   expect(container.querySelector('.cp-pet')).toBeNull()

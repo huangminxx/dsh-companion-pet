@@ -27,14 +27,14 @@ DeepSeek Harness（DSH）桌宠插件：宠物随会话活动切换动画并显�
 
 - Host 半区（`lib/index.js`）：`PetService`、会话事件投影、`/api/companion-pet/*` HTTP API、`/companion-pet-assets/*` 静态资源。
 - Client 半区（`lib/client.js`）：悬浮宠物 `PetDockEntry`、`PetSprite` 帧播放器（Codex v2 播放语义）、设置页分区、授权桥接。
-- 桌面悬浮壳（`shell/` + `src/shell-supervisor.ts`）：独立的 Electron 窗口进程；Windows x64 首次使用时自动下载并校验 Electron 运行时，之后从 `$DSH_HOME/companion-pet-shell/win32-x64/` 启动。
+- 桌面悬浮壳（`shell/` + `src/shell-supervisor.ts`）：独立的 Electron 窗口进程；用户主动开启桌面悬浮后才下载并校验 Electron 运行时，之后从 `$DSH_HOME/companion-pet-shell/win32-x64/` 启动。
 - 内置宠物：9 只 Codex 原版宠物（`assets/codex-pets/`，Codex 桌面端图集的逐字节拷贝；见该目录 `README.md`）加上 **豆奶 Dounai**（`dounai`，第 10 只内置宠物，使用 V1.7 图集 `dounai-spritesheet-v1.7.png`，运行命令（`tool`）阶段使用的 `running-right` / `running-left` 行已替换为 V1.7 行走帧，并启用头部视线跟随）。
 
 ## 环境要求
 
 - DeepSeek Harness `>=0.3.0-rc.2`
 - Node.js `^24.22.3 || >=26.13.1`（与 DSH 一致）
-- Windows DSH Desktop 的桌面悬浮：首次启用需要联网下载 Electron 运行时，或按下方「手动离线安装」预先放置
+- Windows DSH Desktop 的桌面悬浮（可选，默认不下载）：主动开启时需要联网下载 Electron 运行时，或按下方「手动离线安装」预先放置
 - 从源码构建需要 pnpm
 
 ## 安装
@@ -49,7 +49,7 @@ dsh plugin --profile <profile> add github:huangminxx/dsh-companion-pet
 dsh plugin --profile <profile> add ./dsh-companion-pet
 ```
 
-安装后重启 DSH，在 Plugins → Installed 中确认插件已启用。打开 设置 → 伙伴宠物 可切换宠物、显示方式（自动 / 桌面悬浮 / 窗口内 / 同时显示）与悬浮窗透明度。Windows DSH Desktop 首次启用会自动准备桌面悬浮壳（需要网络）。
+安装后重启 DSH，在 Plugins → Installed 中确认插件已启用。打开 设置 → 伙伴宠物 可切换宠物与显示方式（窗口内（默认）/ 桌面悬浮 / 同时显示）并调整悬浮窗透明度。**默认以窗口内显示，不会下载任何运行时**；如需跨应用悬浮，请主动选择「桌面悬浮 / 同时显示」或点击「开启桌面悬浮」，此时才会下载 Electron 运行时。
 
 ## 数据与隐私
 
@@ -58,7 +58,7 @@ dsh plugin --profile <profile> add ./dsh-companion-pet
   - `$DSH_HOME/companion-pet.json`：设置、宠物名称、亲密度等（写入时先写临时文件再 `rename` 原子替换）
   - `$DSH_HOME/companion-pet-shell/`：桌面悬浮壳的 Electron 运行时与 `shell/` 副本（仅启用桌面悬浮壳后）
   - `$DSH_HOME/companion-pet-shell-data/`：桌面悬浮壳的 Electron 用户数据（仅启用桌面悬浮壳后）
-- 网络：除桌面悬浮壳首次准备时从 npmmirror（优先）/ GitHub（兜底）下载 Electron 45.8.3 win32-x64 运行时外，插件不发起外部网络请求；下载后按固定 SHA-256 校验。
+- 网络：默认不发起任何外部网络请求；只有用户主动开启桌面悬浮时，才会从 npmmirror（优先）/ GitHub（兜底）下载 Electron 45.8.3 win32-x64 运行时，并按固定 SHA-256 校验。
 - API：所有接口注册在 DSH 自身 Web 服务的 `/api/companion-pet/*` 与 `/companion-pet-assets/*` 下，走 DSH `webServer` 默认准入（需要已认证的 DSH 会话，不额外监听端口）。
 - 授权同步：待审批项的标题与工具名只在本机浏览器与插件 Host 进程之间通过上述接口传递（长轮询），不经过外部网络。
 - 停用 / 卸载插件后不再监听新事件；已有本地文件保留，删除方法见常见问题。
@@ -81,7 +81,8 @@ dsh plugin --profile <profile> add ./dsh-companion-pet
 ### 桌面悬浮窗没有出现？
 
 - 桌面悬浮仅支持 DSH Desktop，自动准备运行时目前只支持 Windows x64；
-- 首次启用需要联网下载约 158 MB 的 Electron 运行时；失败时会回退到窗口内宠物并把错误显示在设置页，可点击「重试 / 重启悬浮壳」；
+- 请确认已在 设置 → 伙伴宠物 中主动开启桌面悬浮（默认是窗口内显示，不会下载运行时）；
+- 首次开启需要联网下载约 158 MB 的 Electron 运行时；失败时会回退到窗口内宠物并把错误显示在设置页，可点击「重试 / 重启悬浮壳」；
 - 无网络环境可按「手动离线安装」预先放置运行时；
 - macOS / Linux 需要自行放置对应平台的 Electron 运行时。
 
@@ -108,7 +109,7 @@ pnpm clean && pnpm build
 pnpm check:dist
 ```
 
-用 DSH 的插件管理器安装本 bundle（在插件页选择 **Add plugin**，或使用 `plugin_manager` 的 `install_bundle`，传入本目录的绝对路径）。在 Windows DSH Desktop 上启用后，首次会自动准备桌面悬浮壳（需要网络下载 Electron 运行时）。
+用 DSH 的插件管理器安装本 bundle（在插件页选择 **Add plugin**，或使用 `plugin_manager` 的 `install_bundle`，传入本目录的绝对路径）。默认以窗口内宠物运行，不会下载 Electron；用户主动开启桌面悬浮后才会准备桌面悬浮壳（需要网络下载 Electron 运行时）。
 
 问题或建议请通过 [Issues](https://github.com/huangminxx/dsh-companion-pet/issues) 反馈；提交 PR 前请先运行 `pnpm typecheck && pnpm test`。
 
@@ -132,14 +133,14 @@ pnpm check:dist
 
 ## 桌面悬浮（Windows DSH Desktop）
 
-- **触发**：DSH Desktop 宿主（检测到 Electron 宿主环境）且 `display.surface` 为 `auto`（默认）或 `desktop`。`both` 同时显示窗口内和桌面悬浮；`inline` 只用窗口内。
-- **首次启用**：自动下载 Electron 45.8.3 win32-x64 运行时（约 158MB；npmmirror 优先，GitHub 兜底），SHA-256 校验后解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，并把 `shell/` 复制到 `resources/app`。随后启动 `companion-pet-shell.exe`：Shell→Host 走 stdout，Host→Shell 走本机 IPC（Windows 命名管道 / 其它平台 Unix socket），均为 JSON Lines。不使用 stdin 作为控制通道，因为 Windows 上 Electron GUI 进程的 stdin 会在启动后立即关闭。解压时会跳过 Electron 自带的 `resources/default_app.asar`：壳使用 `resources/app`，而 Electron 的 asar 文件系统会拦截 `.asar` 路径，在 DSH Desktop 的 `ELECTRON_RUN_AS_NODE` 宿主里写入该文件可能永久挂起。
+- **触发**：默认 `display.surface` 为 `inline`（窗口内显示，不下载运行时、不启动悬浮壳）；只有用户主动把显示方式切到 `desktop`（桌面悬浮）或 `both`（同时显示）后，才会开始准备并启动桌面悬浮壳。旧版本保存的 `auto` 会迁移为 `inline`，不会自动下载。
+- **首次开启**：用户主动选择桌面悬浮后，才自动下载 Electron 45.8.3 win32-x64 运行时（约 158MB；npmmirror 优先，GitHub 兜底），SHA-256 校验后解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，并把 `shell/` 复制到 `resources/app`。随后启动 `companion-pet-shell.exe`：Shell→Host 走 stdout，Host→Shell 走本机 IPC（Windows 命名管道 / 其它平台 Unix socket），均为 JSON Lines。不使用 stdin 作为控制通道，因为 Windows 上 Electron GUI 进程的 stdin 会在启动后立即关闭。解压时会跳过 Electron 自带的 `resources/default_app.asar`：壳使用 `resources/app`，而 Electron 的 asar 文件系统会拦截 `.asar` 路径，在 DSH Desktop 的 `ELECTRON_RUN_AS_NODE` 宿主里写入该文件可能永久挂起。
 - **为什么需要独立运行时**：DSH Desktop 运行的 Electron 是打包过的 DSH 应用（`resources/app.asar`），再次启动只会打开 DSH 本身，不能作为通用 Electron 运行时加载插件自己的窗口；DSH 插件宿主也没有创建原生窗口的 API。因此沿用独立悬浮壳方案时，壳需要自己的 Electron 运行时；可以自动下载，也可以按下方“手动离线安装”预先放置。
 - **窗口行为**：透明、无边框、置顶（screen-saver 级）、不占任务栏、不抢焦点；鼠标在宠物外穿透到下方窗口，在宠物上可悬停、点击、拖动；位置/透明度持久化。DSH 最小化或切到其他应用后仍显示，禁用插件或退出 DSH 后壳退出。
 - **与窗口内一致**：动作/等待/空闲眨眼、视线跟随、思考气泡、点击互动、授权按钮。授权按钮由 DSH 客户端把待审批项同步给 Host，再经长轮询把桌面壳上的「同意/拒绝」结果交回客户端自己的 `PendingApproval.answer`，不会抢占 DSH 自带的授权流程。
-- **设置 → 伙伴宠物**：显示方式（自动 / 桌面悬浮 / 窗口内 / 同时显示）、悬浮窗透明度、桌面悬浮壳状态与“重试 / 重启悬浮壳”。
+- **设置 → 伙伴宠物**：显示方式（窗口内（默认）/ 桌面悬浮 / 同时显示）、「开启桌面悬浮」按钮、悬浮窗透明度、桌面悬浮壳状态与“重试 / 重启悬浮壳”。
 - **容错**：下载或启动失败时回退到窗口内宠物，错误显示在设置页；壳崩溃自动重试（最多 3 次）；Host 退出时壳通过 IPC 通道关闭/watchdog 退出。
-- **已知限制**：独占全屏应用（全屏游戏、部分视频播放器）会盖住悬浮窗；自动安装目前只支持 Windows x64（macOS/Linux 可用手动放置的 Electron 运行时）；首次安装需要网络（或手动放置运行时）；DSH 完全退出后悬浮壳也会退出，所以授权点击仍需要 DSH 客户端进程在运行。
+- **已知限制**：独占全屏应用（全屏游戏、部分视频播放器）会盖住悬浮窗；自动安装目前只支持 Windows x64（macOS/Linux 可用手动放置的 Electron 运行时）；首次开启桌面悬浮需要网络（或手动放置运行时）；DSH 完全退出后悬浮壳也会退出，所以授权点击仍需要 DSH 客户端进程在运行。
 - **手动离线安装**：把 Electron win32-x64 运行时解压到 `$DSH_HOME/companion-pet-shell/win32-x64/`，将 `electron.exe` 重命名为 `companion-pet-shell.exe`，删掉 `resources/default_app.asar`；插件启动时会自动把 `shell/` 复制到 `resources/app`。
 
 ## 思考气泡
@@ -155,7 +156,7 @@ pnpm check:dist
 3. 0.3.0-rc.2 这里没有 `webUiExtensions` 服务，设置页注册在 `settings.section` slot 上。
 4. 当 Web GUI 挂在路径前缀下（例如反向代理子路径）时，client URL 以 `document.baseURI` 为基准解析（`src/client/urls.ts`），而不是从站点根开始的绝对路径——否则宠物图集请求会 404。
 
-桌面悬浮壳已实现：Host 侧 `ShellSupervisor` + 自带 Electron 悬浮壳，Windows x64 首次使用时自动下载 Electron 运行时。壳的页面渲染、协议、授权桥接已在 Linux Electron 下验证；Windows 的透明/置顶/穿透/不抢焦点仍需在 Windows DSH Desktop 真机上做最终确认。
+桌面悬浮壳已实现：Host 侧 `ShellSupervisor` + 自带 Electron 悬浮壳，用户主动开启桌面悬浮时下载 Electron 运行时（默认窗口内显示，不下载）。壳的页面渲染、协议、授权桥接已在 Linux Electron 下验证；Windows 的透明/置顶/穿透/不抢焦点仍需在 Windows DSH Desktop 真机上做最终确认。
 
 ## 变更记录
 

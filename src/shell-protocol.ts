@@ -126,6 +126,6 @@ export function shellDisplayOf(display: PetDisplayConfig): ShellWindowDisplay {
     opacity: display.opacity ?? 1,
     position: display.position ?? null,
     hideOnFullscreen: display.hideOnFullscreen ?? false,
-    surface: display.surface ?? 'auto',
+    surface: display.surface ?? 'inline',
   }
 }

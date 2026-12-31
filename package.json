@@ -1,6 +1,6 @@
 {
   "name": "dsh-companion-pet",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "DSH companion pet plugin: a registry-driven floating pet that reacts to session activity.",
   "keywords": [
     "dsh",

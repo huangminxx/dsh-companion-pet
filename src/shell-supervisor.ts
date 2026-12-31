@@ -70,10 +70,6 @@ function sanitizeEnv(env: NodeJS.ProcessEnv, home: string): NodeJS.ProcessEnv {
   return out
 }
 
-function isSurface(value: unknown): value is PetSurface {
-  return value === 'auto' || value === 'desktop' || value === 'inline' || value === 'both'
-}
-
 export class ShellSupervisor {
   private readonly service: PetService
   private readonly home: string
@@ -185,7 +181,7 @@ export class ShellSupervisor {
 
   private requestedSurface(): PetSurface {
     const value = this.service.state().display.surface
-    return isSurface(value) ? value : 'auto'
+    return value === 'desktop' || value === 'both' ? value : 'inline'
   }
 
   private attemptFor(surface: PetSurface, enabled: boolean): boolean {
@@ -278,7 +274,9 @@ export class ShellSupervisor {
     } catch {
       return
     }
-    const requested = isSurface(state.display.surface) ? state.display.surface : 'auto'
+    const requested: PetSurface = state.display.surface === 'desktop' || state.display.surface === 'both'
+      ? state.display.surface
+      : 'inline'
     const enabled = state.enabled
     const attempt = this.attemptFor(requested, enabled)
 

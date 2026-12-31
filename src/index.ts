@@ -16,7 +16,7 @@ export const Config = z.object({
   bottom: z.number().min(0).max(10000).step(1).default(120),
   bubbleScale: z.number().min(0.5).max(2).default(1),
   petId: z.string().default('codex'),
-  surface: z.string().default('auto'),
+  surface: z.string().default('inline'),
   opacity: z.number().min(0.3).max(1).default(1),
 })
 

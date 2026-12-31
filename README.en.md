@@ -27,14 +27,14 @@ Unlike typical pet plugins — which are embedded inside DeepSeek Harness as UI 
 
 - Host half (`lib/index.js`): `PetService`, session-event projection, the `/api/companion-pet/*` HTTP API, and static assets under `/companion-pet-assets/*`.
 - Client half (`lib/client.js`): the floating `PetDockEntry`, the `PetSprite` frame player (Codex v2 playback semantics), the settings page section, and the approval bridge.
-- Desktop shell (`shell/` + `src/shell-supervisor.ts`): a separate Electron process; on Windows x64 the runtime is downloaded, verified and installed on first use into `$DSH_HOME/companion-pet-shell/win32-x64/`.
+- Desktop shell (`shell/` + `src/shell-supervisor.ts`): a separate Electron process; the runtime is downloaded and verified only after the user explicitly enables the desktop overlay, then installed into `$DSH_HOME/companion-pet-shell/win32-x64/`.
 - Built-in pets: the nine original Codex companions (`assets/codex-pets/`, byte-identical copies of the Codex desktop spritesheets; see that directory's `README.md`) plus **Dounai** (`dounai`, the 10th built-in pet, using the V1.7 atlas `dounai-spritesheet-v1.7.png`; the `running-right` / `running-left` rows used during the command (`tool`) phase now carry the V1.7 walking frames, with head-turn look frames enabled).
 
 ## Requirements
 
 - DeepSeek Harness `>=0.3.0-rc.2`
 - Node.js `^24.22.3 || >=26.13.1` (same as DSH)
-- Desktop overlay on Windows DSH Desktop: the first enable downloads the Electron runtime (network required), or place it in advance following "Offline/manual install" below
+- Desktop overlay on Windows DSH Desktop (optional, nothing is downloaded by default): enabling it downloads the Electron runtime (network required), or place it in advance following "Offline/manual install" below
 - Building from source requires pnpm
 
 ## Installation
@@ -49,7 +49,7 @@ dsh plugin --profile <profile> add github:huangminxx/dsh-companion-pet
 dsh plugin --profile <profile> add ./dsh-companion-pet
 ```
 
-Restart DSH and confirm the plugin is enabled under Plugins → Installed. Settings → Companion pet lets you switch pets, display mode (auto / desktop / inline / both) and overlay opacity. On Windows DSH Desktop the first enable prepares the desktop shell automatically (network required).
+Restart DSH and confirm the plugin is enabled under Plugins → Installed. Settings → Companion pet lets you switch pets and display mode (inline (default) / desktop / both) and adjust overlay opacity. **By default the pet stays inline and no runtime is downloaded**; for the cross-application overlay, choose Desktop overlay / Show both or click Enable desktop overlay — only then is the Electron runtime downloaded.
 
 ## Data and privacy
 
@@ -58,7 +58,7 @@ Restart DSH and confirm the plugin is enabled under Plugins → Installed. Setti
   - `$DSH_HOME/companion-pet.json`: settings, pet names, affinity, etc. (written to a temp file and atomically swapped in with `rename`)
   - `$DSH_HOME/companion-pet-shell/`: the desktop shell's Electron runtime and a copy of `shell/` (only after the desktop shell is enabled)
   - `$DSH_HOME/companion-pet-shell-data/`: Electron user data of the desktop shell (only after the desktop shell is enabled)
-- Network: apart from downloading the Electron 45.8.3 win32-x64 runtime from npmmirror (preferred) or GitHub (fallback) when the desktop shell is first prepared, the plugin makes no external network requests; the download is verified against a fixed SHA-256.
+- Network: no external network requests are made by default; only when the user explicitly enables the desktop overlay is the Electron 45.8.3 win32-x64 runtime downloaded from npmmirror (preferred) or GitHub (fallback), verified against a fixed SHA-256.
 - API: all endpoints are registered on DSH's own web server under `/api/companion-pet/*` and `/companion-pet-assets/*`, using the default `webServer` admission (an authenticated DSH session is required; no extra port is opened).
 - Approval relay: pending approval titles and tool names are exchanged only between the local browser and the plugin's Host process over those endpoints (long-polling); nothing is sent externally.
 - After the plugin is disabled or uninstalled it stops listening for new events; existing local files remain. See the FAQ for how to delete them.
@@ -81,6 +81,7 @@ Restart DSH and confirm the plugin is enabled under Plugins → Installed. Setti
 ### The desktop overlay window does not appear
 
 - The desktop overlay is supported on DSH Desktop only, and automatic runtime preparation currently targets Windows x64 only;
+- Make sure the desktop overlay is explicitly enabled under Settings → Companion pet (the default is inline, which downloads nothing);
 - The first enable downloads the Electron runtime (~158 MB); if it fails, the plugin falls back to the inline pet and shows the error in settings — use Retry / restart shell;
 - Without network, place the runtime in advance using "Offline/manual install";
 - On macOS / Linux you need to place an Electron runtime for that platform yourself.
@@ -108,7 +109,7 @@ pnpm clean && pnpm build
 pnpm check:dist
 ```
 
-Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin_manager` `install_bundle` with this directory's absolute path). On Windows DSH Desktop the first enable prepares the desktop shell (Electron runtime download requires network).
+Install the bundle with DSH's plugin manager (Plugins → Add plugin, or `plugin_manager` `install_bundle` with this directory's absolute path). By default the pet runs inline and no Electron runtime is downloaded; the desktop shell is prepared only after the user explicitly enables the desktop overlay (network required for the Electron runtime download).
 
 Questions and suggestions are welcome via [Issues](https://github.com/huangminxx/dsh-companion-pet/issues); please run `pnpm typecheck && pnpm test` before opening a PR.
 
@@ -132,14 +133,14 @@ Questions and suggestions are welcome via [Issues](https://github.com/huangminxx
 
 ## Desktop overlay (Windows DSH Desktop)
 
-- **When**: DSH Desktop host (an Electron host is detected) with `display.surface` set to `auto` (default) or `desktop`. `both` keeps the in-window pet and the desktop overlay; `inline` uses the in-window pet only.
-- **First enable**: downloads the Electron 45.8.3 win32-x64 runtime (~158 MB; npmmirror first, GitHub fallback), verifies its SHA-256, extracts it to `$DSH_HOME/companion-pet-shell/win32-x64/`, and copies `shell/` into `resources/app`. It then starts `companion-pet-shell.exe`: Shell→Host uses stdout, while Host→Shell uses a local IPC endpoint (Windows named pipe / Unix socket elsewhere), both carrying JSON Lines. stdin is not used as the control channel because Electron GUI processes on Windows see it close immediately after launch. Extraction skips Electron's bundled `resources/default_app.asar`: the shell uses `resources/app`, and Electron's asar-aware fs intercepts paths ending in `.asar`, which can hang indefinitely when the DSH Desktop host runs under `ELECTRON_RUN_AS_NODE`.
+- **When**: `display.surface` defaults to `inline` (pet in the window; no runtime download, no desktop shell). The shell is only prepared and started after the user explicitly switches to `desktop` or `both`. Legacy `auto` values saved by older versions are migrated to `inline`, so they do not trigger a download.
+- **First enable**: only after the user explicitly opts into the desktop overlay is the Electron 45.8.3 win32-x64 runtime (~158 MB; npmmirror first, GitHub fallback) downloaded, verified by SHA-256, extracted to `$DSH_HOME/companion-pet-shell/win32-x64/`, and `shell/` copied into `resources/app`. It then starts `companion-pet-shell.exe`: Shell→Host uses stdout, while Host→Shell uses a local IPC endpoint (Windows named pipe / Unix socket elsewhere), both carrying JSON Lines. stdin is not used as the control channel because Electron GUI processes on Windows see it close immediately after launch. Extraction skips Electron's bundled `resources/default_app.asar`: the shell uses `resources/app`, and Electron's asar-aware fs intercepts paths ending in `.asar`, which can hang indefinitely when the DSH Desktop host runs under `ELECTRON_RUN_AS_NODE`.
 - **Why a separate runtime is needed**: the Electron that runs DSH Desktop is a packaged DSH application (`resources/app.asar`); launching it again only opens DSH itself and cannot act as a generic Electron runtime for a plugin-owned window. The DSH plugin host also exposes no native-window API. With the independent-shell design, the shell therefore needs its own Electron runtime; it can be downloaded or placed in advance using the offline instructions below.
 - **Window behaviour**: transparent, frameless, always on top (screen-saver level), no taskbar entry, never steals focus; clicks pass through outside the pet and interact on the pet; drag with persisted position/opacity. It stays visible when DSH is minimized or covered; disabling the plugin or quitting DSH stops the shell.
 - **Parity with the inline pet**: animations, idle/waiting blinks, look-direction, thinking bubble, click interaction and approval buttons. Approval buttons are fed from the DSH client's pending approvals to the Host; the desktop shell's Agree/Reject result is long-polled back to the client's own `PendingApproval.answer`, so the normal DSH approval flow is not intercepted.
-- **Settings → Companion pet**: display mode (auto / desktop / inline / both), overlay opacity, shell status and **Retry / restart shell**.
+- **Settings → Companion pet**: display mode (inline (default) / desktop / both), an **Enable desktop overlay** button, overlay opacity, shell status and **Retry / restart shell**.
 - **Fault tolerance**: install/start failures fall back to the inline pet and show the error in settings; shell crashes retry up to 3 times; the shell exits on Host IPC closure / watchdog.
-- **Limits**: exclusive-fullscreen apps (games, some video players) can cover the overlay; auto-install currently targets Windows x64 only (macOS/Linux can use a manually placed Electron runtime); the first install needs network (or a manually placed runtime); if DSH quits completely the shell exits too, so approval clicks still require the DSH client process.
+- **Limits**: exclusive-fullscreen apps (games, some video players) can cover the overlay; auto-install currently targets Windows x64 only (macOS/Linux can use a manually placed Electron runtime); enabling the desktop overlay for the first time needs network (or a manually placed runtime); if DSH quits completely the shell exits too, so approval clicks still require the DSH client process.
 - **Offline/manual install**: extract an Electron win32-x64 runtime into `$DSH_HOME/companion-pet-shell/win32-x64/`, rename `electron.exe` to `companion-pet-shell.exe`, remove `resources/default_app.asar`; the plugin copies `shell/` into `resources/app` when it starts.
 
 ## Thinking bubble
@@ -155,7 +156,7 @@ This build adapts to the following findings from the running 0.3.0-rc.2 installa
 3. `webUiExtensions` does not exist in 0.3.0-rc.2 here; the settings page is registered on the `settings.section` slot.
 4. When the Web GUI is served under a path prefix (for example a reverse-proxy subpath), client URLs are resolved against `document.baseURI` (`src/client/urls.ts`) rather than origin-root absolute paths — otherwise spritesheet requests 404.
 
-The desktop floating shell is implemented: a Host-side `ShellSupervisor` plus a bundled Electron shell; on Windows x64 the Electron runtime is downloaded on first use. Shell rendering, protocol and the approval bridge were verified with Linux Electron; Windows transparency/topmost/click-through/focus behaviour still needs final verification on a real Windows DSH Desktop.
+The desktop floating shell is implemented: a Host-side `ShellSupervisor` plus a bundled Electron shell; the Electron runtime is downloaded when the user explicitly enables the desktop overlay (the default is inline, with no download). Shell rendering, protocol and the approval bridge were verified with Linux Electron; Windows transparency/topmost/click-through/focus behaviour still needs final verification on a real Windows DSH Desktop.
 
 ## Changelog
 

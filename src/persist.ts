@@ -15,7 +15,9 @@ export const DISPLAY_POSITION_LIMIT = 100000
 
 export const DEFAULT_DISPLAY: PetDisplayConfig = {
   visible: true, size: 160, right: 24, bottom: 120, bubbleScale: 1,
-  surface: 'auto', position: null, opacity: 1, hideOnFullscreen: false,
+  // Desktop overlay is opt-in: stay inline (and download nothing) until the
+  // user explicitly picks 'desktop' or 'both'.
+  surface: 'inline', position: null, opacity: 1, hideOnFullscreen: false,
 }
 
 export interface PetAffinityRecord {
@@ -65,10 +67,17 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n))
 }
 
-const SURFACES = ['auto', 'desktop', 'inline', 'both'] as const
+const SURFACES = ['desktop', 'inline', 'both'] as const
 
 function clampSurface(value: unknown, fallback: PetDisplayConfig['surface']): NonNullable<PetDisplayConfig['surface']> {
-  return (SURFACES as readonly string[]).includes(String(value)) ? value as NonNullable<PetDisplayConfig['surface']> : (fallback ?? 'auto')
+  // Legacy persisted value: 'auto' used to enable the desktop shell on DSH
+  // Desktop automatically. It now means inline, so the Electron runtime is
+  // only downloaded after an explicit opt-in.
+  if (value === 'auto') return 'inline'
+  if (typeof value === 'string' && (SURFACES as readonly string[]).includes(value)) {
+    return value as NonNullable<PetDisplayConfig['surface']>
+  }
+  return fallback && fallback !== 'auto' ? fallback : 'inline'
 }
 
 function clampPosition(value: unknown, fallback: PetDisplayConfig['position']): { x: number; y: number } | null {
@@ -147,7 +156,11 @@ export function normalizePersist(raw: unknown): NormalizeResult {
     }
   }
   if (r.display && typeof r.display === 'object' && !Array.isArray(r.display)) {
-    value.display = clampDisplay(r.display as Partial<PetDisplayConfig>)
+    const rawDisplay = r.display as Partial<PetDisplayConfig>
+    value.display = clampDisplay(rawDisplay)
+    if (rawDisplay.surface === 'auto') {
+      diagnostics.push("migrated legacy surface 'auto' to 'inline' (desktop overlay is now opt-in)")
+    }
   }
   if (r.gameplay && typeof r.gameplay === 'object' && !Array.isArray(r.gameplay)) value.gameplay = r.gameplay as Record<string, unknown>
   return { value, diagnostics }
